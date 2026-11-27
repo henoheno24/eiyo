@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#2f5d4a"><title>栄養記録</title>
+<style>
+:root{--bg:#f6f5f0;--sf:#fff;--tx:#1d2420;--mu:#6b756f;--ac:#2f5d4a;--ln:#dcdad0;--wn:#b4452f}
+@media(prefers-color-scheme:dark){:root{--bg:#161a18;--sf:#1f2421;--tx:#e8ebe7;--mu:#9aa49e;--ac:#7fbf9d;--ln:#343b37;--wn:#e08a74}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.5 "Noto Sans JP",sans-serif;padding:env(safe-area-inset-top) 0 calc(64px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:8px;padding:12px 14px;position:sticky;top:0;background:var(--bg);z-index:5}
+header input{font:inherit;padding:6px 8px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--tx)}
+header button{padding:6px 12px}
+main{padding:0 14px;max-width:640px;margin:auto}
+button{font:inherit;border:1px solid var(--ln);background:var(--sf);color:var(--tx);border-radius:8px;padding:8px 14px}
+button.p{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.meal{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:12px}
+.meal h2{margin:0 0 6px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--ln)}
+.row span:first-child{flex:1;overflow-wrap:anywhere}.mu{color:var(--mu);font-size:14px}
+.acts{display:flex;gap:8px;margin-top:8px}.x{border:0;background:none;color:var(--wn);padding:0 4px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--sf);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 0;color:var(--mu)}nav button.on{color:var(--ac);font-weight:700}
+table{width:100%;border-collapse:collapse}td{padding:6px 4px;border-top:1px solid var(--ln)}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.modal{position:fixed;inset:0;background:var(--bg);z-index:10;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;overflow:auto}
+.modal input{width:100%;font:inherit;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--tx);margin-bottom:8px}
+.hit{padding:10px 0;border-top:1px solid var(--ln)}
+select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);color:var(--tx)}
+.msg{padding:10px;border-radius:8px;background:var(--sf);border:1px solid var(--ln);margin:8px 0;white-space:pre-wrap}
+</style></head><body>
+<header><button onclick="shift(-1)">‹</button><input type="date" id="dt" onchange="D=this.value;go()"><button onclick="shift(1)">›</button></header>
+<main id="m"></main>
+<nav><button id="t0" onclick="tab(0)">記録</button><button id="t1" onclick="tab(1)">集計</button><button id="t2" onclick="tab(2)">設定</button></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// [表示名, 成分表の識別子(候補), 単位]。糖質は計算で求める
+const NU=[["エネルギー",["ENERC_KCAL"],"kcal"],["炭水化物",["CHOCDF-","CHOCDF"],"g"],["糖質",null,"g"],["脂質",["FAT-","FAT"],"g"],["食塩相当量",["NACL_EQ"],"g"],["たんぱく質",["PROT-","PROT"],"g"],["食物繊維（総量）",["FIBTG"],"g"],["食物繊維（水溶性）",["FIBSOL"],"g"],["食物繊維（不溶性）",["FIBINS"],"g"],["ナトリウム",["NA"],"mg"],["カリウム",["K"],"mg"],["カルシウム",["CA"],"mg"],["マグネシウム",["MG"],"mg"],["リン",["P"],"mg"],["鉄",["FE"],"mg"],["亜鉛",["ZN"],"mg"],["銅",["CU"],"mg"],["マンガン",["MN"],"mg"],["ヨウ素",["ID"],"µg"],["セレン",["SE"],"µg"],["クロム",["CR"],"µg"],["モリブデン",["MO"],"µg"],["ビタミンA（レチノール活性当量）",["VITA_RAE"],"µg"],["ビタミンD",["VITD"],"µg"],["ビタミンE（α-トコフェロール）",["TOCPHA"],"mg"],["ビタミンK",["VITK"],"µg"],["ビタミンB1",["THIA"],"mg"],["ビタミンB2",["RIBF"],"mg"],["ナイアシン",["NIA"],"mg"],["ビタミンB6",["VITB6A"],"mg"],["ビタミンB12",["VITB12"],"µg"],["葉酸",["FOL"],"µg"],["パントテン酸",["PANTAC"],"mg"],["ビオチン",["BIOT"],"µg"],["ビタミンC",["VITC"],"mg"],["コレステロール",["CHOLE"],"mg"],["脂肪酸（飽和）",["FASAT"],"g"],["脂肪酸（一価不飽和）",["FAMS"],"g"],["脂肪酸（多価不飽和）",["FAPU"],"g"]];
+const ME=["朝食","昼食","夕食","間食"];
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert("保存できませんでした。端末の空き容量を確認してください。")}};
+let FOODS=ld("foods",[]),LOG=ld("log",{}),TAB=0,SC=-1,MSG="";
+const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+let D=iso(new Date());
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function shift(n){const d=new Date(D+"T00:00");d.setDate(d.getDate()+n);D=iso(d);go()}
+function tab(i){TAB=i;go()}
+function go(){dt.value=D;[0,1,2].forEach(i=>document.getElementById("t"+i).className=i==TAB?"on":"");[rec,sum,set][TAB]()}
+const dayEntries=(d,mi)=>((LOG[d]||{})[mi])||[];
+function total(d,mi){const t=NU.map(()=>0);(mi<0?[0,1,2,3]:[mi]).forEach(m=>dayEntries(d,m).forEach(e=>e.v.forEach((x,i)=>{if(x!=null)t[i]+=x*e.g/100})));return t}
+const fmt=x=>x>=100?Math.round(x):x>=10?x.toFixed(1):x.toFixed(2);
+function rec(){
+ let h="";
+ if(!FOODS.length)h+='<div class="msg">食品データがまだありません。「設定」から成分表を取り込んでください。</div>';
+ ME.forEach((nm,mi)=>{const es=dayEntries(D,mi),kc=total(D,mi)[0];
+  h+=`<section class="meal"><h2>${nm}<span class="mu">${Math.round(kc)} kcal</span></h2>`;
+  es.forEach((e,i)=>h+=`<div class="row"><span>${esc(e.n)}</span><span>${e.g}g <button class="x" onclick="del(${mi},${i})">削除</button></span></div>`);
+  h+=`<div class="acts"><button class="p" onclick="add(${mi})">食品を追加</button><button onclick="cp(${mi})">前日をコピー</button></div></section>`});
+ m.innerHTML=h}
+function del(mi,i){LOG[D][mi].splice(i,1);sv("log",LOG);go()}
+function cp(mi){const y=new Date(D+"T00:00");y.setDate(y.getDate()-1);const src=dayEntries(iso(y),mi);
+ if(!src.length){alert("前日の"+ME[mi]+"の記録がありません。");return}
+ if(dayEntries(D,mi).length&&!confirm("すでに記録があります。前日の分を追加しますか？"))return;
+ LOG[D]=LOG[D]||{};LOG[D][mi]=(LOG[D][mi]||[]).concat(JSON.parse(JSON.stringify(src)));sv("log",LOG);go()}
+function add(mi){
+ const o=document.createElement("div");o.className="modal";
+ o.innerHTML=`<h3>${ME[mi]}に追加</h3><input id="q" placeholder="食品名で検索（例：白米、鶏卵）"><div id="r"></div><button onclick="this.parentNode.remove()">閉じる</button>`;
+ document.body.appendChild(o);const q=o.querySelector("#q"),r=o.querySelector("#r");
+ const draw=()=>{const k=q.value.trim();if(!k){r.innerHTML='<p class="mu">食品名を入力してください。</p>';return}
+  const hits=[];for(let i=0;i<FOODS.length&&hits.length<40;i++)if(FOODS[i].n.includes(k))hits.push(i);
+  r.innerHTML=hits.length?hits.map(i=>`<div class="hit" data-i="${i}">${esc(FOODS[i].n)}</div>`).join(""):'<p class="mu">見つかりません。</p>'};
+ q.oninput=draw;draw();
+ r.onclick=ev=>{const i=ev.target.dataset.i;if(i==null)return;const f=FOODS[i];
+  o.innerHTML=`<h3>${esc(f.n)}</h3><p class="mu">${ME[mi]}の摂取量（g）</p><input id="g" type="number" inputmode="decimal" value="100" min="0"><div class="acts"><button class="p" id="ok">追加</button><button id="no">戻る</button></div>`;
+  o.querySelector("#no").onclick=()=>{o.remove();add(mi)};
+  o.querySelector("#ok").onclick=()=>{const g=parseFloat(o.querySelector("#g").value);if(!(g>0)){alert("0より大きい数値を入力してください。");return}
+   LOG[D]=LOG[D]||{};(LOG[D][mi]=LOG[D][mi]||[]).push({n:f.n,g:g,v:f.v});sv("log",LOG);o.remove();go()}}}
+function sum(){
+ const t=total(D,SC);
+ m.innerHTML=`<p><select onchange="SC=+this.value;sum()">${[["-1","一日合計"]].concat(ME.map((x,i)=>[i,x])).map(([v,l])=>`<option value="${v}"${v==SC?" selected":""}>${l}</option>`).join("")}</select></p><table>${NU.map((n,i)=>`<tr><td>${n[0]}</td><td>${fmt(t[i])} ${n[2]}</td></tr>`).join("")}</table><p class="mu">成分表で「−」（未測定）の値は0として合計しています。</p>`}
+function set(){
+ m.innerHTML=`<h3>成分表の取り込み</h3><p class="mu">文部科学省の「日本食品標準成分表（八訂）増補2023年」のExcelファイル（本表）を選んでください。現在の登録食品数：${FOODS.length}</p><input type="file" id="f" accept=".xlsx,.xls"><div class="msg" id="mg" style="display:${MSG?"block":"none"}">${esc(MSG)}</div>`;
+ f.onchange=async()=>{const file=f.files[0];if(!file)return;mg.style.display="block";mg.textContent="読み込み中…";
+  try{mg.textContent=imp(await file.arrayBuffer())}catch(e){mg.textContent="読み込みに失敗しました："+e.message}MSG=mg.textContent}}
+function num(c){if(c==null)return null;if(typeof c=="number")return c;let s=String(c).trim();if(s=="Tr"||s=="(Tr)")return 0;if(s==""||s=="-"||s=="*")return null;s=s.replace(/[()（）\[\]]/g,"");const x=parseFloat(s);return isNaN(x)?null:x}
+function imp(buf){
+ if(typeof XLSX=="undefined")throw new Error("読み込み用の部品が取得できません。ネットに接続して再度お試しください。");
+ const wb=XLSX.read(buf,{type:"array"});
+ for(const sn of wb.SheetNames){
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null});
+  const hi=rows.findIndex(r=>r.some(c=>String(c).trim()=="ENERC_KCAL"));if(hi<0)continue;
+  const ids=rows[hi].map(c=>c==null?"":String(c).trim());
+  let nc=-1;for(let r=0;r<=hi&&nc<0;r++)nc=rows[r].findIndex(c=>c!=null&&String(c).replace(/\s/g,"").includes("食品名"));
+  if(nc<0)nc=3;
+  const cols=NU.map(n=>n[1]?(n[1].map(k=>ids.indexOf(k)).find(x=>x>=0)??-1):-2);
+  const ci=1,fi=6,out=[];
+  for(let r=hi+1;r<rows.length;r++){const row=rows[r],nm=row[nc];if(nm==null||String(nm).trim()=="")continue;
+   if(!/^\d{4,5}$/.test(String(row[1]??"").trim())&&!/^\d{4,5}$/.test(String(row[2]??"").trim()))continue;
+   const v=cols.map(c=>c>=0?num(row[c]):null);
+   const c=NU.findIndex(n=>n[0]=="炭水化物"),f=NU.findIndex(n=>n[0]=="糖質"),fb=NU.findIndex(n=>n[0]=="食物繊維（総量）");
+   if(v[c]!=null)v[f]=Math.max(0,v[c]-(v[fb]||0));
+   out.push({n:String(nm).replace(/\s+/g," ").trim(),v})}
+  if(!out.length)continue;
+  FOODS=out;sv("foods",FOODS);
+  const miss=NU.filter((n,i)=>cols[i]==-1).map(n=>n[0]);
+  return `取り込みました：${out.length}食品（シート：${sn}）`+(miss.length?`\n見つからなかった栄養素：${miss.join("、")}`:"\n39項目すべて対応付けできました。");
+ }
+ throw new Error("成分表の本表が見つかりませんでした。ファイルを確認してください。");
+}
+go();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script></body></html>
