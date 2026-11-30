@@ -30,6 +30,7 @@ nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 0;color:
 .modal{position:fixed;inset:0;background:var(--bg);z-index:10;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;overflow:auto}
 .modal input,.modal select{font:inherit;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--tx)}
 .modal input.w,.modal select.w{width:100%;margin-bottom:8px}.modal input[type=number]{width:140px}
+.rd{display:block;margin-top:12px;font-weight:700}.modal input[type=radio]{width:20px;height:20px;padding:0;vertical-align:middle;margin-right:4px}
 .hit{padding:10px 0;border-top:1px solid var(--ln)}
 .msg{padding:10px;border-radius:8px;background:var(--sf);border:1px solid var(--ln);margin:8px 0;white-space:pre-wrap}
 </style></head><body>
@@ -75,7 +76,10 @@ function cp(mi){const y=new Date(D+"T00:00");y.setDate(y.getDate()-1);const src=
  if(!src.length){alert("前日の"+ME[mi]+"の記録がありません。");return}
  if(dayEntries(D,mi).length&&!confirm("すでに記録があります。前日の分を追加しますか？"))return;
  LOG[D]=LOG[D]||{};LOG[D][mi]=(LOG[D][mi]||[]).concat(JSON.parse(JSON.stringify(src)));sv("log",LOG);go()}
-const mk=(z)=>{const o=document.createElement("div");o.className="modal";if(z)o.style.zIndex=z;document.body.appendChild(o);return o};
+let MD=0;
+const mk=(z)=>{const o=document.createElement("div");o.className="modal";if(z)o.style.zIndex=z;document.body.appendChild(o);history.pushState({d:++MD},"");return o};
+addEventListener("popstate",e=>{const d=(e.state&&e.state.d)||0;MD=d;const ms=[...document.querySelectorAll(".modal")];while(ms.length>d)ms.pop().remove()});
+const back=()=>history.back(),closeAll=()=>{if(MD>0)history.go(-MD)};
 const $=(o,s)=>o.querySelector(s);
 const GN=["穀類","いも及びでん粉類","砂糖及び甘味類","豆類","種実類","野菜類","果実類","きのこ類","藻類","魚介類","肉類","卵類","乳類","油脂類","菓子類","し好飲料類","調味料及び香辛料類","調理済み流通食品類"];
 function flist(box,pick){
@@ -84,51 +88,65 @@ function flist(box,pick){
  const draw=()=>{const k=q.value.trim(),gp=+s.value;
   if(!k&&!gp){r.innerHTML='<p class="mu">食品群を選ぶか、食品名を入力してください。</p>';return}
   if(gp&&FOODS.length&&FOODS[0].g==null){r.innerHTML='<p class="mu">食品群の情報がありません。「設定」から成分表をもう一度取り込んでください。</p>';return}
-  const hits=[];for(let i=0;i<FOODS.length&&hits.length<300;i++)if((!gp||FOODS[i].g==gp)&&(!k||FOODS[i].n.includes(k)))hits.push(i);
-  r.innerHTML=hits.length?`<p class="mu">${hits.length}${hits.length>=300?"件以上":"件"}</p>`+hits.map(i=>`<div class="hit" data-i="${i}">${esc(FOODS[i].n)}</div>`).join(""):'<p class="mu">見つかりません。</p>'};
+  const hits=[];for(let i=0;i<FOODS.length;i++)if((!gp||FOODS[i].g==gp)&&(!k||FOODS[i].n.includes(k)))hits.push(i);
+  r.innerHTML=hits.length?`<p class="mu">${hits.length}件</p>`+hits.map(i=>`<div class="hit" data-i="${i}">${esc(FOODS[i].n)}</div>`).join(""):'<p class="mu">見つかりません。</p>'};
  s.onchange=q.oninput=draw;draw();
  r.onclick=ev=>{const i=ev.target.dataset.i;if(i!=null)pick(+i)}}
 function add(mi){
  const o=mk();
- o.innerHTML=`<div class="acts" style="margin:0 0 8px"><h3 style="margin:0;flex:1">${ME[mi]}に追加</h3><button>閉じる</button></div><div></div>`;
- $(o,"button").onclick=()=>o.remove();
+ o.innerHTML=`<div class="acts" style="margin:0 0 8px"><h3 style="margin:0;flex:1">${ME[mi]}に追加</h3><button>← 戻る</button></div><div></div>`;
+ $(o,"button").onclick=back;
  flist($(o,"div"),i=>qty(FOODS[i],mi,null))}
 function look(){
  const o=mk();
- o.innerHTML=`<div class="acts" style="margin:0 0 8px"><h3 style="margin:0;flex:1">🔍 食品を調べる</h3><button>閉じる</button></div><div></div>`;
- $(o,"button").onclick=()=>o.remove();
+ o.innerHTML=`<div class="acts" style="margin:0 0 8px"><h3 style="margin:0;flex:1">🔍 食品を調べる</h3><button>← 戻る</button></div><div></div>`;
+ $(o,"button").onclick=back;
  flist($(o,"div"),i=>info(FOODS[i]))}
 function info(f){
  const o=mk(15);
  o.innerHTML=`<h3 style="margin:0 0 4px">${esc(f.n)}</h3><p class="mu">${f.g?f.g+"　"+GN[f.g-1]+"　／　":""}可食部100gあたり</p><table class="t2">${NU.map((n,i)=>`<tr${i<7?' class="k"':""}><td style="text-align:left">${n[0]}（${n[2]}）</td><td>${f.v[i]==null?"－":fmt(f.v[i])}</td></tr>`).join("")}</table><p class="mu">「－」は成分表で未測定の項目です。</p><button class="p">戻る</button>`;
- $(o,"button").onclick=()=>o.remove()}
+ $(o,"button").onclick=back}
 function edit(mi,ix){const e=LOG[D][mi][ix];qty({n:e.n,v:e.v},mi,ix)}
 function qty(f,mi,ix){
  const ed=ix!=null,e=ed?LOG[D][mi][ix]:null,o=mk(15);
- let u=e?(e.u||""):"",qv=e?(e.q??e.g):"";
- const draw=()=>{const us=UN[f.n]||{};
-  o.innerHTML=`<h3>${esc(f.n)}</h3><p class="mu">${ME[mi]}の分量</p><div class="acts"><input type="number" inputmode="decimal" min="0" step="any" value="${qv}"><select><option value="">g</option>${Object.keys(us).map(k=>`<option value="${esc(k)}"${k==u?" selected":""}>${esc(k)}</option>`).join("")}<option value="+">＋単位を登録・変更</option></select></div><p class="mu cv"></p><div class="acts"><button class="p ok">${ed?"変更":"追加"}</button>${ed?'<button class="dl">削除</button>':""}<button class="no">戻る</button></div>`;
-  const qi=$(o,"input"),se=$(o,"select"),cv=$(o,".cv");
-  const gr=()=>{const q=parseFloat(qi.value);if(!(q>0))return 0;return u?q*us[u]:q};
-  const pv=()=>{const g=gr();cv.textContent=u&&g?"＝ "+r1(g)+" g":""};pv();
-  qi.oninput=pv;qi.focus();
-  se.onchange=()=>{qv=qi.value;if(se.value=="+"){ureg(f.n,k=>{if(k)u=k;draw()});se.value=u;return}u=se.value;pv()};
-  $(o,".no").onclick=()=>o.remove();
-  if(ed)$(o,".dl").onclick=()=>{if(confirm("この記録を削除しますか？")){LOG[D][mi].splice(ix,1);sv("log",LOG);document.querySelectorAll(".modal").forEach(x=>x.remove());go()}};
-  $(o,".ok").onclick=()=>{const g=gr(),q=parseFloat(qi.value);if(!(g>0)){alert("0より大きい数値を入力してください。");return}
-   const ne={n:f.n,v:f.v,g:g,q:q,u:u};LOG[D]=LOG[D]||{};LOG[D][mi]=LOG[D][mi]||[];
-   if(ed)LOG[D][mi][ix]=ne;else LOG[D][mi].push(ne);sv("log",LOG);document.querySelectorAll(".modal").forEach(x=>x.remove());go()}};
+ const us={...(UN[f.n]||{})};if(e&&e.u&&!us[e.u]&&e.q>0)us[e.u]=e.g/e.q;
+ const ks=Object.keys(us);
+ let st={m:1,q1:"",q2:"",u:ks[0]||""};
+ if(e){if(e.u){st.m=2;st.q2=e.q;st.u=e.u}else st.q1=e.q??e.g}else if(ks.length)st.m=2;
+ const draw=()=>{
+  o.innerHTML=`<div class="acts" style="margin:0 0 8px"><button class="no">← 戻る</button><h3 style="margin:0;flex:1">${esc(f.n)}</h3></div><p class="mu">${ME[mi]}の分量（どちらかを選んで入力）</p>
+  <label class="rd"><input type="radio" name="md" value="1"${st.m==1?" checked":""}> ① gで入力</label>
+  <div class="acts"><input class="q1" type="number" inputmode="decimal" min="0" step="any" value="${st.q1}"> g</div>
+  <label class="rd"><input type="radio" name="md" value="2"${st.m==2?" checked":""}> ② 他の単位で入力</label>
+  <div class="acts"><input class="q2" type="number" inputmode="decimal" min="0" step="any" value="${st.q2}"><select class="us">${ks.length?ks.map(k=>`<option value="${esc(k)}"${k==st.u?" selected":""}>${esc(k)}</option>`).join(""):'<option value="">（単位未登録）</option>'}</select><button class="ur">単位を登録・変更</button></div>
+  <p class="mu cv"></p>
+  <div class="acts"><button class="p ok">${ed?"変更":"追加"}</button>${ed?'<button class="dl">削除</button>':""}<button class="no">戻る</button></div>`;
+  const q1=$(o,".q1"),q2=$(o,".q2"),se=$(o,".us"),rs=o.querySelectorAll("input[type=radio]"),cv=$(o,".cv");
+  const sync=()=>{st.q1=q1.value;st.q2=q2.value;st.u=se.value;st.m=rs[1].checked?2:1};
+  const gr=()=>{sync();const q=parseFloat(st.m==1?st.q1:st.q2);if(!(q>0))return 0;return st.m==1?q:(us[st.u]?q*us[st.u]:0)};
+  const pv=()=>{const g=gr();cv.textContent=st.m==2&&g?"＝ "+r1(g)+" g":""};pv();
+  rs.forEach(r=>r.onchange=()=>{pv();(rs[1].checked?q2:q1).focus()});
+  q1.onfocus=()=>{rs[0].checked=true;pv()};q2.onfocus=se.onfocus=()=>{rs[1].checked=true;pv()};
+  q1.oninput=q2.oninput=se.onchange=pv;
+  (st.m==1?q1:q2).focus();
+  $(o,".ur").onclick=()=>{sync();ureg(f.n,k=>{if(k){st.u=k;st.m=2;us[k]=(UN[f.n]||{})[k]}else{Object.keys(us).forEach(x=>{if(!(UN[f.n]||{})[x])delete us[x]})}ks.length=0;ks.push(...Object.keys(us));if(!us[st.u])st.u=ks[0]||"";draw()})};
+  o.querySelectorAll(".no").forEach(b=>b.onclick=back);
+  if(ed)$(o,".dl").onclick=()=>{if(confirm("この記録を削除しますか？")){LOG[D][mi].splice(ix,1);sv("log",LOG);closeAll();go()}};
+  $(o,".ok").onclick=()=>{const g=gr();if(!(g>0)){alert(st.m==2&&!us[st.u]?"単位を登録してください。":"0より大きい数値を入力してください。");return}
+   const q=parseFloat(st.m==1?st.q1:st.q2),ne={n:f.n,v:f.v,g:g,q:q,u:st.m==2?st.u:""};
+   LOG[D]=LOG[D]||{};LOG[D][mi]=LOG[D][mi]||[];
+   if(ed)LOG[D][mi][ix]=ne;else LOG[D][mi].push(ne);sv("log",LOG);closeAll();go()}};
  draw()}
 function ureg(name,cb){
  const o=mk(20);
  o.innerHTML=`<h3>${esc(name)}の単位を登録</h3><p class="mu">1単位が何gかを入力します（例：鶏卵の「～個」→ 50g）。登録済みの単位を選ぶと、値の修正や削除ができます。</p><select><option value="">単位なし</option>${UL.map(k=>`<option>${k}</option>`).join("")}</select><p>1単位あたり（g）</p><input type="number" inputmode="decimal" min="0" step="any"><div class="acts"><button class="p sv">登録</button><button class="rm">この単位を削除</button><button class="cl">戻る</button></div>`;
  const s=$(o,"select"),w=$(o,"input");
  s.onchange=()=>{w.value=(UN[name]||{})[s.value]??""};
- $(o,".cl").onclick=()=>{o.remove();cb(null)};
+ $(o,".cl").onclick=()=>{back();cb(null)};
  $(o,".sv").onclick=()=>{const g=parseFloat(w.value);if(!s.value){alert("単位を選んでください。");return}if(!(g>0)){alert("0より大きいgを入力してください。");return}
-  (UN[name]=UN[name]||{})[s.value]=g;sv("units",UN);o.remove();cb(s.value)};
+  (UN[name]=UN[name]||{})[s.value]=g;sv("units",UN);back();cb(s.value)};
  $(o,".rm").onclick=()=>{if(!s.value||!(UN[name]||{})[s.value]){alert("登録済みの単位を選んでください。");return}
-  delete UN[name][s.value];sv("units",UN);o.remove();cb(null)}}
+  delete UN[name][s.value];sv("units",UN);back();cb(null)}}
 function sum(){
  const T=[total(D,-1)].concat([0,1,2,3].map(k=>total(D,k)));
  m.innerHTML=`<div class="sc"><table class="t2"><thead><tr><th class="st">栄養素</th>${["一日合計"].concat(ME).map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${NU.map((n,i)=>`<tr${i<7?' class="k"':""}><td class="st">${n[0]}（${n[2]}）</td>${T.map(t=>`<td>${fmt(t[i])}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="mu">成分表で「−」（未測定）の値は0として合計しています。</p>`}
