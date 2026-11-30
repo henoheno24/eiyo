@@ -29,7 +29,7 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--sf);bor
 nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 0;color:var(--mu)}nav button.on{color:var(--ac);font-weight:700}
 .modal{position:fixed;inset:0;background:var(--bg);z-index:10;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;overflow:auto}
 .modal input,.modal select{font:inherit;padding:10px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--tx)}
-.modal input.w{width:100%;margin-bottom:8px}.modal input[type=number]{width:140px}
+.modal input.w,.modal select.w{width:100%;margin-bottom:8px}.modal input[type=number]{width:140px}
 .hit{padding:10px 0;border-top:1px solid var(--ln)}
 .msg{padding:10px;border-radius:8px;background:var(--sf);border:1px solid var(--ln);margin:8px 0;white-space:pre-wrap}
 </style></head><body>
@@ -60,7 +60,7 @@ function home(){
  m.innerHTML=`<h2 style="margin:0 0 8px">${D.replace(/-/g,"/")}</h2>
  <div class="card"><b>食事ごとのエネルギー</b><table>${ME.map((n,i)=>`<tr><td>${n}</td><td>${Math.round(total(D,i)[0])} kcal</td></tr>`).join("")}</table></div>
  <div class="card"><b>一日の合計</b><table>${[0,5,3,2,4].map(i=>`<tr><td>${NU[i][0]}</td><td>${fmt(t[i])} ${NU[i][2]}</td></tr>`).join("")}</table></div>
- <button class="big p" onclick="tab(1)">食事を記録</button><button class="big" onclick="tab(2)">集計</button><button class="big" onclick="tab(3)">設定</button>`}
+ <button class="big" onclick="look()">🔍 食品を調べる（食品群から検索）</button><button class="big p" onclick="tab(1)">食事を記録</button><button class="big" onclick="tab(2)">集計</button><button class="big" onclick="tab(3)">設定</button>`}
 function mealTbl(mi){
  const es=dayEntries(D,mi);if(!es.length)return"";
  let h=`<div class="sc"><table class="mt"><thead><tr><th class="st">食品</th><th>分量</th>${NU.map(n=>`<th>${n[0]}<br>(${n[2]})</th>`).join("")}</tr></thead><tbody>`;
@@ -77,15 +77,31 @@ function cp(mi){const y=new Date(D+"T00:00");y.setDate(y.getDate()-1);const src=
  LOG[D]=LOG[D]||{};LOG[D][mi]=(LOG[D][mi]||[]).concat(JSON.parse(JSON.stringify(src)));sv("log",LOG);go()}
 const mk=(z)=>{const o=document.createElement("div");o.className="modal";if(z)o.style.zIndex=z;document.body.appendChild(o);return o};
 const $=(o,s)=>o.querySelector(s);
+const GN=["穀類","いも及びでん粉類","砂糖及び甘味類","豆類","種実類","野菜類","果実類","きのこ類","藻類","魚介類","肉類","卵類","乳類","油脂類","菓子類","し好飲料類","調味料及び香辛料類","調理済み流通食品類"];
+function flist(box,pick){
+ box.innerHTML=`<select class="w"><option value="0">すべての食品群</option>${GN.map((n,i)=>`<option value="${i+1}">${i+1}　${n}</option>`).join("")}</select><input class="w" placeholder="食品名で絞り込み（空欄なら群の全件）"><div></div>`;
+ const s=$(box,"select"),q=$(box,"input"),r=$(box,"div");
+ const draw=()=>{const k=q.value.trim(),gp=+s.value;
+  if(!k&&!gp){r.innerHTML='<p class="mu">食品群を選ぶか、食品名を入力してください。</p>';return}
+  if(gp&&FOODS.length&&FOODS[0].g==null){r.innerHTML='<p class="mu">食品群の情報がありません。「設定」から成分表をもう一度取り込んでください。</p>';return}
+  const hits=[];for(let i=0;i<FOODS.length&&hits.length<300;i++)if((!gp||FOODS[i].g==gp)&&(!k||FOODS[i].n.includes(k)))hits.push(i);
+  r.innerHTML=hits.length?`<p class="mu">${hits.length}${hits.length>=300?"件以上":"件"}</p>`+hits.map(i=>`<div class="hit" data-i="${i}">${esc(FOODS[i].n)}</div>`).join(""):'<p class="mu">見つかりません。</p>'};
+ s.onchange=q.oninput=draw;draw();
+ r.onclick=ev=>{const i=ev.target.dataset.i;if(i!=null)pick(+i)}}
 function add(mi){
  const o=mk();
- o.innerHTML=`<h3>${ME[mi]}に追加</h3><input class="w" placeholder="食品名で検索（例：白米、鶏卵）"><div></div><button>閉じる</button>`;
- const q=$(o,"input"),r=$(o,"div");$(o,"button").onclick=()=>o.remove();
- const draw=()=>{const k=q.value.trim();if(!k){r.innerHTML='<p class="mu">食品名を入力してください。</p>';return}
-  const hits=[];for(let i=0;i<FOODS.length&&hits.length<40;i++)if(FOODS[i].n.includes(k))hits.push(i);
-  r.innerHTML=hits.length?hits.map(i=>`<div class="hit" data-i="${i}">${esc(FOODS[i].n)}</div>`).join(""):'<p class="mu">見つかりません。</p>'};
- q.oninput=draw;draw();
- r.onclick=ev=>{const i=ev.target.dataset.i;if(i!=null)qty(FOODS[i],mi,null)}}
+ o.innerHTML=`<div class="acts" style="margin:0 0 8px"><h3 style="margin:0;flex:1">${ME[mi]}に追加</h3><button>閉じる</button></div><div></div>`;
+ $(o,"button").onclick=()=>o.remove();
+ flist($(o,"div"),i=>qty(FOODS[i],mi,null))}
+function look(){
+ const o=mk();
+ o.innerHTML=`<div class="acts" style="margin:0 0 8px"><h3 style="margin:0;flex:1">🔍 食品を調べる</h3><button>閉じる</button></div><div></div>`;
+ $(o,"button").onclick=()=>o.remove();
+ flist($(o,"div"),i=>info(FOODS[i]))}
+function info(f){
+ const o=mk(15);
+ o.innerHTML=`<h3 style="margin:0 0 4px">${esc(f.n)}</h3><p class="mu">${f.g?f.g+"　"+GN[f.g-1]+"　／　":""}可食部100gあたり</p><table class="t2">${NU.map((n,i)=>`<tr${i<7?' class="k"':""}><td style="text-align:left">${n[0]}（${n[2]}）</td><td>${f.v[i]==null?"－":fmt(f.v[i])}</td></tr>`).join("")}</table><p class="mu">「－」は成分表で未測定の項目です。</p><button class="p">戻る</button>`;
+ $(o,"button").onclick=()=>o.remove()}
 function edit(mi,ix){const e=LOG[D][mi][ix];qty({n:e.n,v:e.v},mi,ix)}
 function qty(f,mi,ix){
  const ed=ix!=null,e=ed?LOG[D][mi][ix]:null,o=mk(15);
@@ -132,13 +148,14 @@ function imp(buf){
   let nc=-1;for(let r=0;r<=hi&&nc<0;r++)nc=rows[r].findIndex(c=>c!=null&&String(c).replace(/\s/g,"").includes("食品名"));
   if(nc<0)nc=3;
   const cols=NU.map(n=>n[1]?(n[1].map(k=>ids.indexOf(k)).find(x=>x>=0)??-1):-2);
-  const ci=1,fi=6,out=[];
+  let fc=-1;for(let r=0;r<=hi&&fc<0;r++)fc=rows[r].findIndex(c=>c!=null&&String(c).replace(/\s/g,"").includes("食品番号"));if(fc<0)fc=1;
+  const out=[];
   for(let r=hi+1;r<rows.length;r++){const row=rows[r],nm=row[nc];if(nm==null||String(nm).trim()=="")continue;
-   if(!/^\d{4,5}$/.test(String(row[1]??"").trim())&&!/^\d{4,5}$/.test(String(row[2]??"").trim()))continue;
+   const ns=String(row[fc]??"").trim();if(!/^\d{4,5}$/.test(ns))continue;const gp=Math.floor(parseInt(ns,10)/1000);
    const v=cols.map(c=>c>=0?num(row[c]):null);
    const c=NU.findIndex(n=>n[0]=="炭水化物"),f=NU.findIndex(n=>n[0]=="糖質"),fb=NU.findIndex(n=>n[0]=="食物繊維（総量）");
    if(v[c]!=null)v[f]=Math.max(0,v[c]-(v[fb]||0));
-   out.push({n:String(nm).replace(/\s+/g," ").trim(),v})}
+   out.push({n:String(nm).replace(/\s+/g," ").trim(),v,g:(gp>=1&&gp<=18)?gp:null})}
   if(!out.length)continue;
   FOODS=out;sv("foods",FOODS);
   const miss=NU.filter((n,i)=>cols[i]==-1).map(n=>n[0]);
