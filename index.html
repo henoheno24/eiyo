@@ -18,13 +18,13 @@ button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
 .mu{color:var(--mu);font-size:14px}.acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
 .sc{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%}td{padding:6px 4px;border-bottom:1px solid var(--ln)}
-.card td:last-child{text-align:right}
+.card h3{margin:0 0 6px}.card td:last-child{text-align:right}
 .mt{width:auto;font-size:14px}.mt th,.mt td{padding:6px 8px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap}
 .mt th{font-size:12px;white-space:normal;min-width:78px;color:var(--mu);font-weight:400}
 .st{position:sticky;left:0;background:var(--sf);text-align:left!important;min-width:110px;max-width:130px;white-space:normal!important;z-index:1}
 .sb td{font-weight:700;background:#f1ecdc}
 .t2 td{padding:7px 8px;text-align:right;white-space:nowrap}.t2 th{font-size:13px;padding:6px 8px;text-align:right}
-.k td{font-weight:700;border-bottom:2px solid var(--tx)}
+.k td{font-weight:700}.t2 tr:nth-child(even) td,.t2 tr:nth-child(even) .st{background:#efe9d8}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--sf);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 0;color:var(--mu)}nav button.on{color:var(--ac);font-weight:700}
 .modal{position:fixed;inset:0;background:var(--bg);z-index:10;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;overflow:auto}
@@ -32,7 +32,7 @@ nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 0;color:
 .modal input.w,.modal select.w{width:100%;margin-bottom:8px}.modal input[type=number]{width:140px}
 .rd{display:block;margin-top:12px;font-weight:700}.modal input[type=radio]{width:20px;height:20px;padding:0;vertical-align:middle;margin-right:4px}
 .modal input[type=checkbox]{width:22px;height:22px;padding:0;vertical-align:middle;margin-right:6px}
-label{display:block;margin-top:8px}.row2{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--ln);align-items:center}.ng{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}.ng label{font-size:13px;margin:0}.ng input{width:100%}
+label{display:block;margin-top:8px}.row2{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--ln);align-items:center}.ng label{display:flex;align-items:center;gap:8px;margin:0;padding:6px 0;border-bottom:1px solid var(--ln)}.ng label span{flex:1}.ng input{width:130px;flex:none}
 .hit{padding:10px 0;border-top:1px solid var(--ln)}
 .msg{padding:10px;border-radius:8px;background:var(--sf);border:1px solid var(--ln);margin:8px 0;white-space:pre-wrap}
 </style></head><body>
@@ -107,7 +107,7 @@ function add(mi){
  const o=mk();
  o.innerHTML=`<div class="acts" style="margin:0 0 8px"><h3 style="margin:0;flex:1">${ME[mi]}に追加</h3><button>← 戻る</button></div><div></div>`;
  $(o,"button").onclick=back;
- flist($(o,"div"),f=>qty(f,mi,null))}
+ flist($(o,"div"),f=>qty(f,mi,null));$(o,"input").focus()}
 function look(){
  const o=mk();
  o.innerHTML=`<div class="acts" style="margin:0 0 8px"><h3 style="margin:0;flex:1">🔍 食品を調べる</h3><button>← 戻る</button></div><div></div>`;
@@ -161,9 +161,12 @@ function ureg(name,cb){
 function sum(){
  const T=[total(D,-1)].concat([0,1,2,3].map(k=>total(D,k)));
  m.innerHTML=`<div class="sc"><table class="t2"><thead><tr><th class="st">栄養素</th>${["一日合計"].concat(ME).map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${NU.map((n,i)=>`<tr${i<7?' class="k"':""}><td class="st">${n[0]}（${n[2]}）</td>${T.map(t=>`<td>${fmt(t[i])}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="mu">成分表で「−」（未測定）の値は0として合計しています。</p>`}
-const nin=v=>`<div class="ng">${NU.map((n,i)=>`<label>${n[0]}（${n[2]}）<input type="number" inputmode="decimal" step="any" data-k="${i}" value="${v&&v[i]!=null?+(+v[i]).toPrecision(6):""}"></label>`).join("")}</div>`;
+const nin=v=>`<div class="ng">${NU.map((n,i)=>`<label><span>${n[0]}（${n[2]}）</span><input type="number" inputmode="decimal" step="any" data-k="${i}" value="${v&&v[i]!=null?+(+v[i]).toPrecision(6):""}"></label>`).join("")}</div>`;
 const rdv=o=>[...o.querySelectorAll("input[data-k]")].map(x=>x.value===""?null:parseFloat(x.value));
 const fixSug=v=>{if(v[2]==null&&v[1]!=null)v[2]=Math.max(0,v[1]-(v[6]||0));return v};
+function askNum(t,def,cb){const o=mk(25);o.innerHTML=hd(t)+`<input class="w nv" type="number" inputmode="decimal" min="0" step="any" value="${def}"><div class="acts"><button class="p ok">決定</button><button class="no">戻る</button></div>`;
+ o.querySelectorAll(".no").forEach(b=>b.onclick=back);const i=$(o,".nv");i.focus();
+ $(o,".ok").onclick=()=>{const v=parseFloat(i.value);if(!(v>0)){alert("0より大きい数値を入力してください。");return}cb(v)}}
 const dupe=(n,ex)=>FOODS.some(f=>f.n==n)||CF.some((f,i)=>f.n==n&&i!=ex);
 const hd=t=>`<div class="acts" style="margin:0 0 8px"><h3 style="margin:0;flex:1">${t}</h3><button class="no">← 戻る</button></div>`;
 function cfood(ix,cb){
@@ -192,9 +195,9 @@ function cdish(ix,cb){
   o.querySelectorAll(".sv3,.fw").forEach(x=>x.oninput=pr);
   o.querySelectorAll(".no").forEach(b=>b.onclick=back);
   o.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{sync();S.ings.splice(+b.dataset.d,1);draw()});
-  o.querySelectorAll(".ig").forEach(x=>x.onclick=()=>{sync();const g=parseFloat(prompt("分量（g）を入力",S.ings[+x.dataset.i].gm));if(g>0){S.ings[+x.dataset.i].gm=g;draw()}});
+  o.querySelectorAll(".ig").forEach(x=>x.onclick=()=>{sync();askNum("分量（g）",S.ings[+x.dataset.i].gm,g=>{S.ings[+x.dataset.i].gm=g;back();draw()})});
   $(o,".ai").onclick=()=>{sync();const p=mk(15);p.innerHTML=hd("材料を選ぶ")+"<div></div>";$(p,"button").onclick=back;
-   flist($(p,"div"),f=>{const g=parseFloat(prompt(f.n+" の分量（g）を入力"));if(!(g>0))return;S.ings.push({n:f.n,gm:g,v:f.v});back();draw()})};
+   flist($(p,"div"),f=>askNum(f.n+" の分量（g）","",g=>{S.ings.push({n:f.n,gm:g,v:f.v});history.go(-2);draw()}));$(p,"input").focus()};
   $(o,".sv2").onclick=()=>{sync();const n=S.n.trim();if(!n){alert("料理名を入力してください。");return}
    if(dupe(n,ix)){alert("同じ名前の食品・料理がすでにあります。");return}
    const rec={n:n,g:19,c:1,d:1};let v,pw;
@@ -221,10 +224,10 @@ function bkIn(file){const rd=new FileReader();rd.onload=()=>{try{const b=JSON.pa
  LOG=b.log||{};UN=b.units||{};HID=b.hid||{};CF=b.cf||[];sv("log",LOG);sv("units",UN);sv("hid",HID);sv("cf",CF);alert("復元しました。");go()}catch(e){alert("復元できませんでした："+e.message)}};rd.readAsText(file)}
 function set(){
  const lb=ld("lastbk","");
- m.innerHTML=`<h3>独自食品・料理</h3><p class="mu">成分表にない食品や、調理した料理を登録します。登録数：${CF.length}件</p><div class="acts"><button class="c1">独自食品を登録</button><button class="c2">料理を登録</button><button class="c3">登録済みの一覧</button></div>
- <h3 style="margin-top:28px">食品の表示管理</h3><p class="mu">日常使わない食品を非表示にできます。非表示にしても、いつでも元に戻せます。現在の非表示：${Object.keys(HID).length}件</p><button class="mgb">表示・非表示を設定</button>
- <h3 style="margin-top:28px">バックアップ</h3><p class="mu">記録・独自食品・料理・単位・非表示の設定を1つのファイルに書き出します（成分表のデータは含みません）。最後の書き出し：${lb||"なし"}</p><button class="bo">バックアップを書き出す</button><p class="mu">復元（現在のデータは、ファイルの内容で上書きされます）</p><input type="file" class="fb" accept=".json,application/json">
- <h3 style="margin-top:28px">成分表の取り込み</h3><p class="mu">「日本食品標準成分表（八訂）増補2023年」の「第2章（データ）」のExcelファイルを選んでください。現在の登録食品数：${FOODS.length}</p><input type="file" class="fx" accept=".xlsx,.xls"><div class="msg" style="display:${MSG?"block":"none"}">${esc(MSG)}</div>`;
+ m.innerHTML=`<section class="card"><h3>独自食品・料理</h3><p class="mu">成分表にない食品や、調理した料理を登録します。登録数：${CF.length}件</p><div class="acts"><button class="c1">独自食品を登録</button><button class="c2">料理を登録</button><button class="c3">登録済みの一覧</button></div>
+ </section><section class="card"><h3>食品の表示管理</h3><p class="mu">日常使わない食品を非表示にできます。非表示にしても、いつでも元に戻せます。現在の非表示：${Object.keys(HID).length}件</p><button class="mgb">表示・非表示を設定</button>
+ </section><section class="card"><h3>バックアップ</h3><p class="mu">記録・独自食品・料理・単位・非表示の設定を1つのファイルに書き出します（成分表のデータは含みません）。最後の書き出し：${lb||"なし"}</p><button class="bo">バックアップを書き出す</button><p class="mu">復元（現在のデータは、ファイルの内容で上書きされます）</p><input type="file" class="fb" accept=".json,application/json">
+ </section><section class="card"><h3>成分表の取り込み</h3><p class="mu">「日本食品標準成分表（八訂）増補2023年」の「第2章（データ）」のExcelファイルを選んでください。現在の登録食品数：${FOODS.length}</p><input type="file" class="fx" accept=".xlsx,.xls"><div class="msg" style="display:${MSG?"block":"none"}">${esc(MSG)}</div></section>`;
  const fi=$(m,".fx"),mg=$(m,".msg");
  $(m,".c1").onclick=()=>cfood(null);$(m,".c2").onclick=()=>cdish(null);$(m,".c3").onclick=clist;$(m,".mgb").onclick=manage;$(m,".bo").onclick=bkOut;
  $(m,".fb").onchange=ev=>{const f=ev.target.files[0];if(f)bkIn(f);ev.target.value=""};
