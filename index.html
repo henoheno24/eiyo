@@ -33,12 +33,15 @@ nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 0;color:
 .rd{display:block;margin-top:12px;font-weight:700}.modal input[type=radio]{width:20px;height:20px;padding:0;vertical-align:middle;margin-right:4px}
 .modal input[type=checkbox]{width:22px;height:22px;padding:0;vertical-align:middle;margin-right:6px}
 label{display:block;margin-top:8px}.row2{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--ln);align-items:center}.ng label{display:flex;align-items:center;gap:8px;margin:0;padding:6px 0;border-bottom:1px solid var(--ln)}.ng label span{flex:1}.ng input{width:130px;flex:none}
+.rg{fill:none;stroke:var(--ln)}.rs0{fill:none;stroke:var(--mu);stroke-dasharray:3 3}.rd1{fill:rgba(47,111,85,.25);stroke:var(--ac);stroke-width:2}.rd2{fill:var(--ac)}.sx{font-size:10px;fill:var(--mu)}.sl{font-size:9px;fill:var(--tx)}
+.cb{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--ln);font-size:13px}.cb>span:first-child{width:110px;flex:none}.bt{flex:1;height:14px;background:#ece6d3;position:relative;border-radius:3px}.bt i{display:block;height:100%;background:var(--ac);border-radius:3px}.bt b{position:absolute;left:66.7%;top:-2px;bottom:-2px;border-left:2px solid var(--tx)}.cb>span:last-child{width:120px;text-align:right;flex:none;font-size:12px}
+.ng select{flex:none;padding:6px}
 .hit{padding:10px 0;border-top:1px solid var(--ln)}
 .msg{padding:10px;border-radius:8px;background:var(--sf);border:1px solid var(--ln);margin:8px 0;white-space:pre-wrap}
 </style></head><body>
 <header><button onclick="tab(0)" aria-label="ホーム">🏠</button><button onclick="shift(-1)">‹</button><input type="date" id="dt" onchange="D=this.value;go()"><button onclick="shift(1)">›</button></header>
 <main id="m"></main>
-<nav><button id="t0" onclick="tab(0)">ホーム</button><button id="t1" onclick="tab(1)">記録</button><button id="t2" onclick="tab(2)">集計</button><button id="t3" onclick="tab(3)">設定</button></nav>
+<nav><button id="t0" onclick="tab(0)">ホーム</button><button id="t1" onclick="tab(1)">記録</button><button id="t2" onclick="tab(2)">集計</button><button id="t3" onclick="tab(3)">グラフ</button><button id="t4" onclick="tab(4)">設定</button></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 const NU=[["エネルギー",["ENERC_KCAL"],"kcal"],["炭水化物",["CHOCDF-","CHOCDF"],"g"],["糖質",null,"g"],["脂質",["FAT-","FAT"],"g"],["食塩相当量",["NACL_EQ"],"g"],["たんぱく質",["PROT-","PROT"],"g"],["食物繊維（総量）",["FIBTG"],"g"],["食物繊維（水溶性）",["FIBSOL"],"g"],["食物繊維（不溶性）",["FIBINS"],"g"],["ナトリウム",["NA"],"mg"],["カリウム",["K"],"mg"],["カルシウム",["CA"],"mg"],["マグネシウム",["MG"],"mg"],["リン",["P"],"mg"],["鉄",["FE"],"mg"],["亜鉛",["ZN"],"mg"],["銅",["CU"],"mg"],["マンガン",["MN"],"mg"],["ヨウ素",["ID"],"µg"],["セレン",["SE"],"µg"],["クロム",["CR"],"µg"],["モリブデン",["MO"],"µg"],["ビタミンA（レチノール活性当量）",["VITA_RAE"],"µg"],["ビタミンD",["VITD"],"µg"],["ビタミンE（α-トコフェロール）",["TOCPHA"],"mg"],["ビタミンK",["VITK"],"µg"],["ビタミンB1",["THIA"],"mg"],["ビタミンB2",["RIBF"],"mg"],["ナイアシン",["NIA"],"mg"],["ビタミンB6",["VITB6A"],"mg"],["ビタミンB12",["VITB12"],"µg"],["葉酸",["FOL"],"µg"],["パントテン酸",["PANTAC"],"mg"],["ビオチン",["BIOT"],"µg"],["ビタミンC",["VITC"],"mg"],["コレステロール",["CHOLE"],"mg"],["脂肪酸（飽和）",["FASAT"],"g"],["脂肪酸（一価不飽和）",["FAMS"],"g"],["脂肪酸（多価不飽和）",["FAPU"],"g"]];
@@ -46,15 +49,15 @@ const ME=["朝食","昼食","夕食","間食"];
 const UL=["大さじ～","小さじ～","～パック","～個","～玉","～束","～枚","～合","～本","～cm","～丁","～粒","～さや","～かけ","～握り","～株","～房","～わ","～片","～袋","～缶","～尾","～串","～切れ","～腹","～杯","茶碗～杯","グラス～杯","シングル～杯","6枚切り～枚","～人分"];
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert("保存できませんでした。端末の空き容量を確認してください。")}};
-let FOODS=ld("foods",[]),LOG=ld("log",{}),UN=ld("units",{}),HID=ld("hid",{}),CF=ld("cf",[]),TAB=0,MSG="";
+let FOODS=ld("foods",[]),LOG=ld("log",{}),UN=ld("units",{}),HID=ld("hid",{}),CF=ld("cf",[]),TG=ld("tg",{}),PF=ld("pf",{s:0,a:1,l:1,m:1}),GT=0,GI=0,TAB=0,MSG="";
 const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
-let D=iso(new Date());
+let D=iso(new Date());let GM=D.slice(0,7);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const r1=x=>Math.round(x*10)/10;
 const fmt=x=>x>=100?Math.round(x):x>=10?x.toFixed(1):x.toFixed(2);
 function shift(n){const d=new Date(D+"T00:00");d.setDate(d.getDate()+n);D=iso(d);go()}
 function tab(i){TAB=i;go()}
-function go(){dt.value=D;[0,1,2,3].forEach(i=>document.getElementById("t"+i).className=i==TAB?"on":"");[home,rec,sum,set][TAB]();scrollTo(0,0)}
+function go(){dt.value=D;[0,1,2,3,4].forEach(i=>document.getElementById("t"+i).className=i==TAB?"on":"");[home,rec,sum,gra,set][TAB]();scrollTo(0,0)}
 const dayEntries=(d,mi)=>((LOG[d]||{})[mi])||[];
 function total(d,mi){const t=NU.map(()=>0);(mi<0?[0,1,2,3]:[mi]).forEach(k=>dayEntries(d,k).forEach(e=>e.v.forEach((x,i)=>{if(x!=null)t[i]+=x*e.g/100})));return t}
 const amt=e=>e.u?e.u.replace("～",e.q)+"（"+r1(e.g)+"g）":r1(e.g)+"g";
@@ -63,7 +66,7 @@ function home(){
  m.innerHTML=`<h2 style="margin:0 0 8px">${D.replace(/-/g,"/")}</h2>
  <div class="card"><b>食事ごとのエネルギー</b><table>${ME.map((n,i)=>`<tr><td>${n}</td><td>${Math.round(total(D,i)[0])} kcal</td></tr>`).join("")}</table></div>
  <div class="card"><b>一日の合計</b><table>${[0,5,3,2,4].map(i=>`<tr><td>${NU[i][0]}</td><td>${fmt(t[i])} ${NU[i][2]}</td></tr>`).join("")}</table></div>
- <button class="big" onclick="look()">🔍 食品を調べる（食品群から検索）</button><button class="big p" onclick="tab(1)">食事を記録</button><button class="big" onclick="tab(2)">集計</button><button class="big" onclick="tab(3)">設定</button>`}
+ <button class="big" onclick="look()">🔍 食品を調べる（食品群から検索）</button><button class="big p" onclick="tab(1)">食事を記録</button><button class="big" onclick="tab(2)">集計</button><button class="big" onclick="tab(3)">グラフ</button><button class="big" onclick="tab(4)">設定</button>`}
 function mealTbl(mi){
  const es=dayEntries(D,mi);if(!es.length)return"";
  let h=`<div class="sc"><table class="mt"><thead><tr><th class="st">食品</th><th>分量</th>${NU.map(n=>`<th>${n[0]}<br>(${n[2]})</th>`).join("")}</tr></thead><tbody>`;
@@ -80,7 +83,7 @@ function cp(mi){const y=new Date(D+"T00:00");y.setDate(y.getDate()-1);const src=
  LOG[D]=LOG[D]||{};LOG[D][mi]=(LOG[D][mi]||[]).concat(JSON.parse(JSON.stringify(src)));sv("log",LOG);go()}
 let MD=0;
 const mk=(z)=>{const o=document.createElement("div");o.className="modal";if(z)o.style.zIndex=z;document.body.appendChild(o);history.pushState({d:++MD},"");return o};
-addEventListener("popstate",e=>{const d=(e.state&&e.state.d)||0;MD=d;const ms=[...document.querySelectorAll(".modal")];while(ms.length>d)ms.pop().remove();if(d==0&&TAB==3)set()});
+addEventListener("popstate",e=>{const d=(e.state&&e.state.d)||0;MD=d;const ms=[...document.querySelectorAll(".modal")];while(ms.length>d)ms.pop().remove();if(d==0&&TAB==4)set()});
 const back=()=>history.back(),closeAll=()=>{if(MD>0)history.go(-MD)};
 const $=(o,s)=>o.querySelector(s);
 const GN=["穀類","いも及びでん粉類","砂糖及び甘味類","豆類","種実類","野菜類","果実類","きのこ類","藻類","魚介類","肉類","卵類","乳類","油脂類","菓子類","し好飲料類","調味料及び香辛料類","調理済み流通食品類","料理（自作）"];
@@ -217,19 +220,74 @@ function clist(){
    if(t.x!=null){const i=+t.x;if(!confirm("「"+CF[i].n+"」を削除しますか？（過去の記録は変わりません）"))return;delete UN[CF[i].n];delete HID[CF[i].n];CF.splice(i,1);sv("cf",CF);sv("units",UN);sv("hid",HID);draw()}}};
  draw()}
 function bkOut(){const d=iso(new Date());const a=document.createElement("a");
- a.href=URL.createObjectURL(new Blob([JSON.stringify({ver:1,date:d,log:LOG,units:UN,hid:HID,cf:CF})],{type:"application/json"}));
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({ver:1,date:d,log:LOG,units:UN,hid:HID,cf:CF,tg:TG,pf:PF})],{type:"application/json"}));
  a.download="eiyou-backup-"+d.replace(/-/g,"")+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);sv("lastbk",d);set()}
 function bkIn(file){const rd=new FileReader();rd.onload=()=>{try{const b=JSON.parse(rd.result);if(!b||b.ver!=1||typeof b.log!="object")throw new Error("このアプリのバックアップファイルではありません。");
- if(!confirm("現在の記録・独自食品・料理・単位・非表示の設定を、バックアップの内容で上書きします。よろしいですか？"))return;
- LOG=b.log||{};UN=b.units||{};HID=b.hid||{};CF=b.cf||[];sv("log",LOG);sv("units",UN);sv("hid",HID);sv("cf",CF);alert("復元しました。");go()}catch(e){alert("復元できませんでした："+e.message)}};rd.readAsText(file)}
+ if(!confirm("現在の記録・独自食品・料理・単位・非表示・目標値の設定を、バックアップの内容で上書きします。よろしいですか？"))return;
+ LOG=b.log||{};UN=b.units||{};HID=b.hid||{};CF=b.cf||[];if(b.tg!==undefined){TG=b.tg;sv("tg",TG)}if(b.pf){PF=b.pf;sv("pf",PF)}sv("log",LOG);sv("units",UN);sv("hid",HID);sv("cf",CF);alert("復元しました。");go()}catch(e){alert("復元できませんでした："+e.message)}};rd.readAsText(file)}
+const AG=["18〜29歳","30〜49歳","50〜64歳","65〜74歳","75歳以上"],AL=["低い","ふつう","高い"];
+const r5=x=>[x,x,x,x,x];
+// 日本人の食事摂取基準（2025年版）成人の値。キー=栄養素の番号、値=[男性5区分,女性5区分]
+const DR={4:[r5(7.5),r5(6.5)],5:[[65,65,65,60,60],r5(50)],6:[[20,22,22,21,20],[18,18,18,18,17]],10:[r5(3000),r5(2600)],11:[[800,750,750,750,750],[650,650,650,650,600]],12:[[340,380,370,350,330],[280,290,290,280,270]],13:[r5(1000),r5(800)],15:[[9,9.5,9.5,9,9],[7.5,8,8,7.5,7]],16:[[.8,.9,.9,.8,.8],r5(.7)],17:[r5(3.5),r5(3)],18:[r5(140),r5(140)],19:[[30,35,30,30,30],r5(25)],20:[r5(10),r5(10)],21:[[30,30,30,30,25],r5(25)],22:[[850,900,900,850,800],[650,700,700,700,650]],23:[r5(9),r5(9)],24:[[6.5,6.5,6.5,7.5,7],[5,6,6,7,6]],25:[r5(150),r5(150)],26:[[1.1,1.2,1.1,1,1],[.8,.9,.8,.8,.7]],27:[[1.6,1.7,1.6,1.4,1.4],[1.2,1.2,1.2,1.1,1.1]],28:[[15,16,15,14,13],[11,12,11,11,10]],29:[[1.5,1.5,1.5,1.4,1.4],r5(1.2)],30:[r5(4),r5(4)],31:[r5(240),r5(240)],32:[r5(6),r5(5)],33:[r5(50),r5(50)],34:[r5(100),r5(100)]};
+const FE=[[7,7.5,7,7,6.5],[10,10.5,10.5,6,5.5],[6,6,6,6,5.5]];
+const EN=[[[2250,2600,3000],[1700,1950,2250]],[[2350,2750,3150],[1750,2050,2350]],[[2250,2650,3000],[1700,1950,2250]],[[2100,2350,2650],[1650,1850,2050]],[[1850,2250,null],[1450,1750,null]]];
+function defTg(p){const a=p.a,x=p.s,T={};
+ for(const k in DR)T[k]={v:DR[k][x][a],t:k==4?"max":"min"};
+ T[14]={v:x?(p.m&&a<3?FE[1][a]:FE[2][a]):FE[0][a],t:"min"};
+ let e=EN[a][x][p.l];if(e==null)e=EN[a][x][1];
+ T[0]={v:e,t:"min"};T[3]={v:Math.round(e*.25/9),t:"min"};T[1]={v:Math.round(e*.575/4),t:"min"};T[36]={v:Math.round(e*.07/9),t:"max"};
+ return T}
+function tgedit(){
+ const o=mk();
+ o.innerHTML=hd("目標値の編集")+`<p class="mu">空欄の項目は、グラフに出ません。「以上」は不足を避ける目標、「以下」は超えないようにする上限です。</p><div class="ng">${NU.map((n,i)=>{const g=TG[i]||{};return`<label><span>${n[0]}（${n[2]}）</span><input type="number" inputmode="decimal" step="any" data-k="${i}" value="${g.v!=null?g.v:""}"><select data-t="${i}"><option value="min"${g.t!="max"?" selected":""}>以上</option><option value="max"${g.t=="max"?" selected":""}>以下</option></select></label>`}).join("")}</div><div class="acts"><button class="p sv2">保存</button><button class="no">戻る</button></div>`;
+ o.querySelectorAll(".no").forEach(b=>b.onclick=back);
+ $(o,".sv2").onclick=()=>{const T={};o.querySelectorAll("input[data-k]").forEach(x=>{const v=parseFloat(x.value);if(v>0)T[x.dataset.k]={v:v,t:o.querySelector('select[data-t="'+x.dataset.k+'"]').value}});TG=T;sv("tg",TG);back()}}
+const sn=n=>n[0].replace(/（.*$/,"");
+const tgIdx=()=>NU.map((n,i)=>i).filter(i=>TG[i]);
+const NOTG='<p class="mu">目標値が未設定です。「設定」で基準値を適用するか、目標値を入力してください。</p>';
+function radar(){
+ const it=tgIdx();if(!it.length)return NOTG;
+ const t=total(D,-1),c=200,R=105,N=it.length;
+ const pt=(k,p)=>{const a=-Math.PI/2+2*Math.PI*k/N;return[c+R*p*Math.cos(a),c+R*p*Math.sin(a)]};
+ const poly=f=>it.map((_,k)=>pt(k,f(k)).map(x=>x.toFixed(1)).join(",")).join(" ");
+ let h=`<svg viewBox="0 0 400 400" style="width:100%;max-width:600px">`;
+ [1/3,2/3,1].forEach((p,i)=>h+=`<polygon class="${i==1?"rs0":"rg"}" points="${poly(()=>p)}"/>`);
+ it.forEach((i,k)=>{const q=pt(k,1),l=pt(k,1.1),co=Math.cos(-Math.PI/2+2*Math.PI*k/N);
+  h+=`<line class="rg" x1="${c}" y1="${c}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}"/><text class="sl" x="${l[0].toFixed(1)}" y="${(l[1]+3).toFixed(1)}" text-anchor="${co>.2?"start":co<-.2?"end":"middle"}">${esc(sn(NU[i]))}</text>`});
+ h+=`<polygon class="rd1" points="${poly(k=>Math.min(t[it[k]]/TG[it[k]].v*100,150)/150)}"/></svg><p class="mu">外側の実線は150%、破線は100%（目標値）です。</p>`;
+ return h}
+function mbar(){
+ const [y,mo]=GM.split("-").map(Number),nd=new Date(y,mo,0).getDate(),vals=[];
+ for(let d=1;d<=nd;d++)vals.push(total(GM+"-"+String(d).padStart(2,"0"),-1)[GI]);
+ const g=TG[GI],tv=g?g.v:0,mx=Math.max(...vals,tv,0.0001)*1.1,W=640,H=240,L=46,B=22,T=10,bw=(W-L-8)/nd,Y=v=>T+(H-T-B)*(1-v/mx);
+ let h=`<div class="acts" style="margin:0 0 8px"><select onchange="GI=+this.value;gra()">${NU.map((n,i)=>`<option value="${i}"${i==GI?" selected":""}>${n[0]}（${n[2]}）</option>`).join("")}</select><input type="month" value="${GM}" onchange="GM=this.value||GM;gra()"></div><svg viewBox="0 0 ${W} ${H}" style="width:100%">`;
+ [0,.5,1].forEach(f=>{const v=mx*f;h+=`<line class="rg" x1="${L}" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}"/><text class="sx" x="${L-4}" y="${Y(v)+3}" text-anchor="end">${fmt(v)}</text>`});
+ vals.forEach((v,k)=>{h+=`<rect class="rd2" x="${L+k*bw+1}" y="${Y(v)}" width="${bw-2}" height="${Math.max(0,H-B-Y(v))}"/>`;if(k==0||(k+1)%5==0)h+=`<text class="sx" x="${L+k*bw+bw/2}" y="${H-6}" text-anchor="middle">${k+1}</text>`});
+ if(tv)h+=`<line class="rs0" style="stroke:var(--wn)" x1="${L}" x2="${W-8}" y1="${Y(tv)}" y2="${Y(tv)}"/><text class="sx" x="${W-10}" y="${Y(tv)-3}" text-anchor="end" style="fill:var(--wn)">目標 ${fmt(tv)}</text>`;
+ const days=vals.filter(v=>v>0).length;
+ return h+`</svg><p class="mu">単位：${NU[GI][2]}／記録のある日の平均：${days?fmt(vals.reduce((a,b)=>a+b,0)/days):"－"}（${days}日分）</p>`}
+function cmp(){
+ const it=tgIdx();if(!it.length)return NOTG;
+ const t=total(D,-1);
+ return it.map(i=>{const g=TG[i],p=t[i]/g.v*100,bad=g.t=="max"&&p>100;
+  return`<div class="cb"><span>${esc(sn(NU[i]))}</span><div class="bt"><i style="width:${Math.min(p,150)/1.5}%;${bad?"background:var(--wn)":p<100&&g.t!="max"?"opacity:.55":""}"></i><b></b></div><span>${fmt(t[i])}／${fmt(g.v)}${NU[i][2]}<br>${Math.round(p)}%${g.t=="max"?"（上限）":""}</span></div>`}).join("")+'<p class="mu">黒い縦線が目標値（100%）です。赤は上限を超えた項目です。</p>'}
+function gra(){
+ const tb=["レーダー","月間の推移","目標との比較"];
+ m.innerHTML=`<div class="acts" style="margin:0 0 10px">${tb.map((x,i)=>`<button class="${i==GT?"p":""}" onclick="GT=${i};gra()">${x}</button>`).join("")}</div>`+(GT==1?mbar():`<h3 style="margin:0 0 6px">${D.replace(/-/g,"/")}　${GT==0?"目標値に対する摂取割合":"目標との比較"}</h3>`+(GT==0?radar():cmp()))}
 function set(){
  const lb=ld("lastbk","");
  m.innerHTML=`<section class="card"><h3>独自食品・料理</h3><p class="mu">成分表にない食品や、調理した料理を登録します。登録数：${CF.length}件</p><div class="acts"><button class="c1">独自食品を登録</button><button class="c2">料理を登録</button><button class="c3">登録済みの一覧</button></div>
- </section><section class="card"><h3>食品の表示管理</h3><p class="mu">日常使わない食品を非表示にできます。非表示にしても、いつでも元に戻せます。現在の非表示：${Object.keys(HID).length}件</p><button class="mgb">表示・非表示を設定</button>
- </section><section class="card"><h3>バックアップ</h3><p class="mu">記録・独自食品・料理・単位・非表示の設定を1つのファイルに書き出します（成分表のデータは含みません）。最後の書き出し：${lb||"なし"}</p><button class="bo">バックアップを書き出す</button><p class="mu">復元（現在のデータは、ファイルの内容で上書きされます）</p><input type="file" class="fb" accept=".json,application/json">
+ </section><section class="card"><h3>目標値（食事摂取基準）</h3><p class="mu">年齢・性別を選んで「基準値を適用」を押すと、「日本人の食事摂取基準（2025年版）」の値が目標値に入ります。適用後に、項目ごとに自由に変更できます。登録目標値：${Object.keys(TG).length}項目</p>
+ <label>性別<select class="w pf" data-p="s"><option value="0">男性</option><option value="1">女性</option></select></label><label>年齢区分<select class="w pf" data-p="a">${AG.map((x,i)=>`<option value="${i}">${x}</option>`).join("")}</select></label><label>身体活動レベル（エネルギー）<select class="w pf" data-p="l">${AL.map((x,i)=>`<option value="${i}">${x}</option>`).join("")}</select></label><label>月経（女性の18〜64歳・鉄の基準）<select class="w pf" data-p="m"><option value="1">あり</option><option value="0">なし</option></select></label>
+ <div class="acts"><button class="p ap">基準値を適用</button><button class="te">目標値を編集</button></div>
+ <p class="mu">・エネルギーは「推定エネルギー必要量」です。脂質は25%、炭水化物は57.5%、飽和脂肪酸は7%を、エネルギーからgに換算しています。<br>・ナイアシンは、成分表の「ナイアシン」（mg）を基準のmgNEと比べるため、目安です。<br>・糖質、ナトリウム、水溶性・不溶性食物繊維、コレステロール、一価・多価不飽和脂肪酸には基準値がないため、必要なら手入力してください。</p></section><section class="card"><h3>食品の表示管理</h3><p class="mu">日常使わない食品を非表示にできます。非表示にしても、いつでも元に戻せます。現在の非表示：${Object.keys(HID).length}件</p><button class="mgb">表示・非表示を設定</button>
+ </section><section class="card"><h3>バックアップ</h3><p class="mu">記録・独自食品・料理・単位・非表示・目標値の設定を1つのファイルに書き出します（成分表のデータは含みません）。最後の書き出し：${lb||"なし"}</p><button class="bo">バックアップを書き出す</button><p class="mu">復元（現在のデータは、ファイルの内容で上書きされます）</p><input type="file" class="fb" accept=".json,application/json">
  </section><section class="card"><h3>成分表の取り込み</h3><p class="mu">「日本食品標準成分表（八訂）増補2023年」の「第2章（データ）」のExcelファイルを選んでください。現在の登録食品数：${FOODS.length}</p><input type="file" class="fx" accept=".xlsx,.xls"><div class="msg" style="display:${MSG?"block":"none"}">${esc(MSG)}</div></section>`;
  const fi=$(m,".fx"),mg=$(m,".msg");
  $(m,".c1").onclick=()=>cfood(null);$(m,".c2").onclick=()=>cdish(null);$(m,".c3").onclick=clist;$(m,".mgb").onclick=manage;$(m,".bo").onclick=bkOut;
+ m.querySelectorAll(".pf").forEach(e=>{e.value=PF[e.dataset.p];e.onchange=()=>{PF[e.dataset.p]=+e.value;sv("pf",PF)}});
+ $(m,".ap").onclick=()=>{if(Object.keys(TG).length&&!confirm("現在の目標値を、選んだ年齢・性別の基準値で上書きします。よろしいですか？"))return;TG=defTg(PF);sv("tg",TG);alert("基準値を適用しました。");set()};
+ $(m,".te").onclick=tgedit;
  $(m,".fb").onchange=ev=>{const f=ev.target.files[0];if(f)bkIn(f);ev.target.value=""};
  fi.onchange=async()=>{const file=fi.files[0];if(!file)return;mg.style.display="block";mg.textContent="読み込み中…";
   try{mg.textContent=imp(await file.arrayBuffer())}catch(e){mg.textContent="読み込みに失敗しました："+e.message}MSG=mg.textContent}}
