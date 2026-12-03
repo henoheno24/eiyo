@@ -291,7 +291,9 @@ function set(){
  <div class="acts"><button class="p ap">基準値を適用</button><button class="te">目標値を編集</button></div>
  <p class="mu">・エネルギーは「推定エネルギー必要量」です。脂質は25%、炭水化物は57.5%、飽和脂肪酸は7%を、エネルギーからgに換算しています。<br>・ナイアシンは、成分表の「ナイアシン」（mg）を基準のmgNEと比べるため、目安です。<br>・糖質、ナトリウム、水溶性・不溶性食物繊維、コレステロール、一価・多価不飽和脂肪酸には基準値がないため、必要なら手入力してください。</p></section><section class="card"><h3>食品の表示管理</h3><p class="mu">日常使わない食品を非表示にできます。非表示にしても、いつでも元に戻せます。現在の非表示：${Object.keys(HID).length}件</p><button class="mgb">表示・非表示を設定</button>
  </section><section class="card"><h3>バックアップ</h3><p class="mu">記録・独自食品・料理・単位・非表示・目標値の設定を1つのファイルに書き出します（成分表のデータは含みません）。最後の書き出し：${lb||"なし"}</p><button class="bo">バックアップを書き出す</button><p class="mu">復元（現在のデータは、ファイルの内容で上書きされます）</p><input type="file" class="fb" accept=".json,application/json">
- </section><section class="card"><h3>成分表の取り込み</h3><p class="mu">「日本食品標準成分表（八訂）増補2023年」の「第2章（データ）」のExcelファイルを選んでください。現在の登録食品数：${FOODS.length}</p><input type="file" class="fx" accept=".xlsx,.xls"><div class="msg" style="display:${MSG?"block":"none"}">${esc(MSG)}</div></section>`;
+ </section><section class="card"><h3>成分表の取り込み</h3><p class="mu">「日本食品標準成分表（八訂）増補2023年」の「第2章（データ）」のExcelファイルを選んでください。現在の登録食品数：${FOODS.length}</p><input type="file" class="fx" accept=".xlsx,.xls"><div class="msg" style="display:${MSG?"block":"none"}">${esc(MSG)}</div></section>
+ <section class="card"><h3>日本食品成分分析表について</h3><p style="font-size:14px">本アプリで使用している食品成分値は文部科学省科学技術・学術審議会資源調査分科会報告「日本食品標準成分表（八訂）増補2023年」によるものであり、食品成分値を複製又は転載する場合は届け出が必要となる場合があります。</p><p style="font-size:14px;margin-bottom:0">連絡先：文部科学省科学技術・学術政策局政策課資源室<br>E-mail：kagseis@mext.go.jp</p></section>
+ <section class="card"><h3>本アプリについて</h3><p style="font-size:14px;margin-bottom:0">本アプリは無料でお使いいただけます。予告なく本アプリを改修することがあります。また、掲載内容の正確性には万全を期しておりますが、当方は利用者が本アプリの情報を用いて行う一切の行為について何ら責任を負うものではありません。　開発者 henoheno24</p></section>`;
  const fi=$(m,".fx"),mg=$(m,".msg");
  $(m,".c1").onclick=()=>cfood(null);$(m,".c2").onclick=()=>cdish(null);$(m,".c3").onclick=clist;$(m,".mgb").onclick=manage;$(m,".bo").onclick=bkOut;
  m.querySelectorAll(".pf").forEach(e=>{e.value=PF[e.dataset.p];e.onchange=()=>{PF[e.dataset.p]=+e.value;sv("pf",PF)}});
