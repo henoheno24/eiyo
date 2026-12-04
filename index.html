@@ -44,12 +44,12 @@ label{display:block;margin-top:8px}.row2{display:flex;justify-content:space-betw
 <nav><button id="t0" onclick="tab(0)">ホーム</button><button id="t1" onclick="tab(1)">記録</button><button id="t2" onclick="tab(2)">集計</button><button id="t3" onclick="tab(3)">グラフ</button><button id="t4" onclick="tab(4)">設定</button></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-const NU=[["エネルギー",["ENERC_KCAL"],"kcal"],["炭水化物",["CHOCDF-","CHOCDF"],"g"],["糖質",null,"g"],["脂質",["FAT-","FAT"],"g"],["食塩相当量",["NACL_EQ"],"g"],["たんぱく質",["PROT-","PROT"],"g"],["食物繊維（総量）",["FIBTG"],"g"],["食物繊維（水溶性）",["FIBSOL"],"g"],["食物繊維（不溶性）",["FIBINS"],"g"],["ナトリウム",["NA"],"mg"],["カリウム",["K"],"mg"],["カルシウム",["CA"],"mg"],["マグネシウム",["MG"],"mg"],["リン",["P"],"mg"],["鉄",["FE"],"mg"],["亜鉛",["ZN"],"mg"],["銅",["CU"],"mg"],["マンガン",["MN"],"mg"],["ヨウ素",["ID"],"µg"],["セレン",["SE"],"µg"],["クロム",["CR"],"µg"],["モリブデン",["MO"],"µg"],["ビタミンA（レチノール活性当量）",["VITA_RAE"],"µg"],["ビタミンD",["VITD"],"µg"],["ビタミンE（α-トコフェロール）",["TOCPHA"],"mg"],["ビタミンK",["VITK"],"µg"],["ビタミンB1",["THIA"],"mg"],["ビタミンB2",["RIBF"],"mg"],["ナイアシン",["NIA"],"mg"],["ビタミンB6",["VITB6A"],"mg"],["ビタミンB12",["VITB12"],"µg"],["葉酸",["FOL"],"µg"],["パントテン酸",["PANTAC"],"mg"],["ビオチン",["BIOT"],"µg"],["ビタミンC",["VITC"],"mg"],["コレステロール",["CHOLE"],"mg"],["脂肪酸（飽和）",["FASAT"],"g"],["脂肪酸（一価不飽和）",["FAMS"],"g"],["脂肪酸（多価不飽和）",["FAPU"],"g"]];
+const NU=[["エネルギー",["ENERC_KCAL"],"kcal"],["炭水化物",["CHOCDF-","CHOCDF"],"g"],["糖質",null,"g"],["脂質",["FAT-","FAT"],"g"],["食塩相当量",["NACL_EQ"],"g"],["たんぱく質",["PROT-","PROT"],"g"],["食物繊維（総量）",["FIB-","FIB","FIBTG","FIB-TDF"],"g"],["食物繊維（水溶性）",["FIBSOL"],"g"],["食物繊維（不溶性）",["FIBINS"],"g"],["ナトリウム",["NA"],"mg"],["カリウム",["K"],"mg"],["カルシウム",["CA"],"mg"],["マグネシウム",["MG"],"mg"],["リン",["P"],"mg"],["鉄",["FE"],"mg"],["亜鉛",["ZN"],"mg"],["銅",["CU"],"mg"],["マンガン",["MN"],"mg"],["ヨウ素",["ID"],"µg"],["セレン",["SE"],"µg"],["クロム",["CR"],"µg"],["モリブデン",["MO"],"µg"],["ビタミンA（レチノール活性当量）",["VITA_RAE"],"µg"],["ビタミンD",["VITD"],"µg"],["ビタミンE（α-トコフェロール）",["TOCPHA"],"mg"],["ビタミンK",["VITK"],"µg"],["ビタミンB1",["THIA"],"mg"],["ビタミンB2",["RIBF"],"mg"],["ナイアシン",["NIA"],"mg"],["ビタミンB6",["VITB6A"],"mg"],["ビタミンB12",["VITB12"],"µg"],["葉酸",["FOL"],"µg"],["パントテン酸",["PANTAC"],"mg"],["ビオチン",["BIOT"],"µg"],["ビタミンC",["VITC"],"mg"],["コレステロール",["CHOLE"],"mg"],["脂肪酸（飽和）",["FASAT"],"g"],["脂肪酸（一価不飽和）",["FAMS"],"g"],["脂肪酸（多価不飽和）",["FAPU"],"g"]];
 const ME=["朝食","昼食","夕食","間食"];
 const UL=["大さじ～","小さじ～","～パック","～個","～玉","～束","～枚","～合","～本","～cm","～丁","～粒","～さや","～かけ","～握り","～株","～房","～わ","～片","～袋","～缶","～尾","～串","～切れ","～腹","～杯","茶碗～杯","グラス～杯","シングル～杯","6枚切り～枚","～人分"];
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert("保存できませんでした。端末の空き容量を確認してください。")}};
-let FOODS=ld("foods",[]),LOG=ld("log",{}),UN=ld("units",{}),HID=ld("hid",{}),CF=ld("cf",[]),TG=ld("tg",{}),PF=ld("pf",{s:0,a:1,l:1,m:1}),GT=0,GI=0,TAB=0,MSG="";
+let FOODS=ld("foods",[]),LOG=ld("log",{}),UN=ld("units",{}),HID=ld("hid",{}),CF=ld("cf",[]),TG=ld("tg",{}),PF=ld("pf",{s:0,a:1,l:1,m:1}),GT=0,GI=0,TAB=0,MSG=ld("impmsg","");
 const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
 let D=iso(new Date());let GM=D.slice(0,7);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -301,7 +301,7 @@ function set(){
  $(m,".te").onclick=tgedit;
  $(m,".fb").onchange=ev=>{const f=ev.target.files[0];if(f)bkIn(f);ev.target.value=""};
  fi.onchange=async()=>{const file=fi.files[0];if(!file)return;mg.style.display="block";mg.textContent="読み込み中…";
-  try{mg.textContent=imp(await file.arrayBuffer())}catch(e){mg.textContent="読み込みに失敗しました："+e.message}MSG=mg.textContent}}
+  try{mg.textContent=imp(await file.arrayBuffer())}catch(e){mg.textContent="読み込みに失敗しました："+e.message}MSG=mg.textContent;sv("impmsg",MSG)}}
 function num(c){if(c==null)return null;if(typeof c=="number")return c;let s=String(c).trim();if(s=="Tr"||s=="(Tr)")return 0;if(s==""||s=="-"||s=="*")return null;s=s.replace(/[()（）\[\]]/g,"");const x=parseFloat(s);return isNaN(x)?null:x}
 function imp(buf){
  if(typeof XLSX=="undefined")throw new Error("読み込み用の部品が取得できません。ネットに接続して再度お試しください。");
