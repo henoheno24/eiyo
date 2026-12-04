@@ -291,7 +291,7 @@ function set(){
  <div class="acts"><button class="p ap">基準値を適用</button><button class="te">目標値を編集</button></div>
  <p class="mu">・エネルギーは「推定エネルギー必要量」です。脂質は25%、炭水化物は57.5%、飽和脂肪酸は7%を、エネルギーからgに換算しています。<br>・ナイアシンは、成分表の「ナイアシン」（mg）を基準のmgNEと比べるため、目安です。<br>・糖質、ナトリウム、水溶性・不溶性食物繊維、コレステロール、一価・多価不飽和脂肪酸には基準値がないため、必要なら手入力してください。</p></section><section class="card"><h3>食品の表示管理</h3><p class="mu">日常使わない食品を非表示にできます。非表示にしても、いつでも元に戻せます。現在の非表示：${Object.keys(HID).length}件</p><button class="mgb">表示・非表示を設定</button>
  </section><section class="card"><h3>バックアップ</h3><p class="mu">記録・独自食品・料理・単位・非表示・目標値の設定を1つのファイルに書き出します（成分表のデータは含みません）。最後の書き出し：${lb||"なし"}</p><button class="bo">バックアップを書き出す</button><p class="mu">復元（現在のデータは、ファイルの内容で上書きされます）</p><input type="file" class="fb" accept=".json,application/json">
- </section><section class="card"><h3>成分表の取り込み</h3><p class="mu">「日本食品標準成分表（八訂）増補2023年」の「第2章（データ）」のExcelファイルを選んでください。現在の登録食品数：${FOODS.length}</p><input type="file" class="fx" accept=".xlsx,.xls"><div class="msg" style="display:${MSG?"block":"none"}">${esc(MSG)}</div></section>
+ </section><section class="card"><h3>成分表の取り込み</h3><p class="mu">次の3つのExcelファイルを、<b>一度にまとめて</b>選んでください（複数選択）。<br>①日本食品標準成分表（八訂）増補2023年 第2章（データ）<br>②脂肪酸成分表編 第2章第1表（データ）<br>③炭水化物成分表編 第2章本表別表1（データ）<br>現在の登録食品数：${FOODS.length}</p><input type="file" class="fx" accept=".xlsx,.xls" multiple><div class="msg" style="display:${MSG?"block":"none"}">${esc(MSG)}</div></section>
  <section class="card"><h3>日本食品成分分析表について</h3><p style="font-size:14px">本アプリで使用している食品成分値は文部科学省科学技術・学術審議会資源調査分科会報告「日本食品標準成分表（八訂）増補2023年」によるものであり、食品成分値を複製又は転載する場合は届け出が必要となる場合があります。</p><p style="font-size:14px;margin-bottom:0">連絡先：文部科学省科学技術・学術政策局政策課資源室<br>E-mail：kagseis@mext.go.jp</p></section>
  <section class="card"><h3>本アプリについて</h3><p style="font-size:14px;margin-bottom:0">本アプリは無料でお使いいただけます。予告なく本アプリを改修することがあります。また、掲載内容の正確性には万全を期しておりますが、当方は利用者が本アプリの情報を用いて行う一切の行為について何ら責任を負うものではありません。　開発者 henoheno24</p></section>`;
  const fi=$(m,".fx"),mg=$(m,".msg");
@@ -300,34 +300,57 @@ function set(){
  $(m,".ap").onclick=()=>{if(Object.keys(TG).length&&!confirm("現在の目標値を、選んだ年齢・性別の基準値で上書きします。よろしいですか？"))return;TG=defTg(PF);sv("tg",TG);alert("基準値を適用しました。");set()};
  $(m,".te").onclick=tgedit;
  $(m,".fb").onchange=ev=>{const f=ev.target.files[0];if(f)bkIn(f);ev.target.value=""};
- fi.onchange=async()=>{const file=fi.files[0];if(!file)return;mg.style.display="block";mg.textContent="読み込み中…";
-  try{mg.textContent=imp(await file.arrayBuffer())}catch(e){mg.textContent="読み込みに失敗しました："+e.message}MSG=mg.textContent;sv("impmsg",MSG)}}
-function num(c){if(c==null)return null;if(typeof c=="number")return c;let s=String(c).trim();if(s=="Tr"||s=="(Tr)")return 0;if(s==""||s=="-"||s=="*")return null;s=s.replace(/[()（）\[\]]/g,"");const x=parseFloat(s);return isNaN(x)?null:x}
-function imp(buf){
+ fi.onchange=async()=>{const fl=[...fi.files];if(!fl.length)return;mg.style.display="block";mg.textContent="読み込み中…";
+  try{mg.textContent=await impAll(fl)}catch(e){mg.textContent="読み込みに失敗しました："+e.message}MSG=mg.textContent;sv("impmsg",MSG)}}
+function num(c){if(c==null)return null;if(typeof c=="number")return c;let s=String(c).trim().replace(/[†‡＊*]/g,"");if(s=="Tr"||s=="(Tr)")return 0;if(s==""||s=="-")return null;s=s.replace(/[()（）\[\]]/g,"");const x=parseFloat(s);return isNaN(x)?null:x}
+const rd2=x=>x==null?null:Math.round(x*100)/100;
+function scan(rows){
+ const hi=rows.findIndex(r=>r.some(c=>c!=null&&String(c).replace(/\s/g,"")=="成分識別子"));if(hi<0)return null;
+ const ids=rows[hi].map(c=>c==null?"":String(c).trim());
+ const fh=t=>{for(let r=0;r<hi;r++){const k=rows[r].findIndex(c=>c!=null&&String(c).replace(/\s/g,"").includes(t));if(k>=0)return k}return -1};
+ let fc=fh("食品番号"),nc=fh("食品名");if(fc<0)fc=1;if(nc<0)nc=3;
+ const rec=[];
+ for(let r=hi+1;r<rows.length;r++){const row=rows[r],no=String(row[fc]==null?"":row[fc]).trim();if(!/^\d{5}$/.test(no))continue;const n=row[nc];if(n==null||String(n).trim()=="")continue;rec.push({no:no,n:String(n).replace(/\s+/g," ").trim(),row:row})}
+ return{ids:ids,rec:rec}}
+function buildBase(sh){
+ const cols=NU.map(n=>n[1]?(n[1].map(k=>sh.ids.indexOf(k)).find(x=>x>=0)):undefined).map(x=>x==null?-1:x);
+ const c=NU.findIndex(n=>n[0]=="炭水化物"),f=NU.findIndex(n=>n[0]=="糖質"),fb=NU.findIndex(n=>n[0]=="食物繊維（総量）");
+ return sh.rec.map(z=>{const v=NU.map((n,i)=>cols[i]>=0&&n[1]?num(z.row[cols[i]]):null);
+  if(v[c]!=null)v[f]=rd2(Math.max(0,v[c]-(v[fb]||0)));
+  const gp=Math.floor(parseInt(z.no,10)/1000);
+  return{n:z.n,v:v,g:(gp>=1&&gp<=18)?gp:null,no:z.no}})}
+function addFA(sh,map){
+ const c=["FASAT","FAMS","FAPU"].map(k=>sh.ids.indexOf(k));
+ sh.rec.forEach(z=>{const f=map[z.no];if(!f)return;c.forEach((ci,j)=>{if(ci>=0){const x=num(z.row[ci]);if(x!=null)f.v[36+j]=x}})})}
+function addFIB(sh,map){
+ const ix=k=>sh.ids.indexOf(k),a=ix("FIBSOL"),b=ix("FIBINS"),d=ix("FIB-SDFS"),e=ix("FIB-SDFP"),g=ix("FIB-IDF");
+ sh.rec.forEach(z=>{const f=map[z.no];if(!f)return;
+  const x=i=>i>=0?num(z.row[i]):null,s1=x(d),s2=x(e),i1=x(g);let sol=null,ins=null;
+  if(s1!=null||s2!=null||i1!=null){sol=(s1!=null||s2!=null)?rd2((s1||0)+(s2||0)):null;ins=i1}else{sol=x(a);ins=x(b)}
+  if(sol!=null)f.v[7]=sol;if(ins!=null)f.v[8]=ins})}
+function apply(infos){
+ const L=[],base=infos.find(i=>i.s.ids.indexOf("ENERC_KCAL")>=0);let foods;
+ if(base){foods=buildBase(base.s);L.push("・"+base.f+"：本表として読み込みました（"+foods.length+"食品）")}
+ else{if(!FOODS.length||!FOODS[0].no)throw new Error("「第2章（データ）」のExcelファイルが含まれていません。3つのファイルを、一度にまとめて選んでください。");foods=FOODS}
+ const map={};foods.forEach(f=>{map[f.no]=f});let fa=false,fib=false;
+ infos.forEach(i=>{if(i===base)return;const d=i.s.ids;
+  if(d.indexOf("FASAT")>=0){addFA(i.s,map);fa=true;L.push("・"+i.f+"：脂肪酸成分表として読み込みました")}
+  else if(d.indexOf("FIB-SDFS")>=0||d.indexOf("FIBSOL")>=0){addFIB(i.s,map);fib=true;L.push("・"+i.f+"：食物繊維成分表（別表1）として読み込みました")}
+  else L.push("・"+i.f+"：対応していない表のため、使いませんでした")});
+ foods.forEach(f=>{const v=f.v;
+  if(fib&&v[7]==null&&v[8]==null&&v[6]===0){v[7]=0;v[8]=0}
+  if(fa&&v[36]==null&&v[37]==null&&v[38]==null&&v[3]===0){v[36]=0;v[37]=0;v[38]=0}});
+ FOODS=foods;sv("foods",FOODS);
+ const cnt=NU.map((n,i)=>foods.filter(f=>f.v[i]!=null).length),none=NU.filter((n,i)=>cnt[i]==0).map(n=>n[0]);
+ return "取り込みました："+foods.length+"食品\n"+L.join("\n")+"\n"+(none.length?"値が1件もない栄養素："+none.join("、"):"39項目すべてに値が入りました。")+"\n（値のある食品数）食物繊維（水溶性）："+cnt[7]+"、食物繊維（不溶性）："+cnt[8]+"、脂肪酸（飽和）："+cnt[36]}
+async function impAll(files){
  if(typeof XLSX=="undefined")throw new Error("読み込み用の部品が取得できません。ネットに接続して再度お試しください。");
- const wb=XLSX.read(buf,{type:"array"});
- for(const sn of wb.SheetNames){
-  const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null});
-  const hi=rows.findIndex(r=>r.some(c=>String(c).trim()=="ENERC_KCAL"));if(hi<0)continue;
-  const ids=rows[hi].map(c=>c==null?"":String(c).trim());
-  let nc=-1;for(let r=0;r<=hi&&nc<0;r++)nc=rows[r].findIndex(c=>c!=null&&String(c).replace(/\s/g,"").includes("食品名"));
-  if(nc<0)nc=3;
-  const cols=NU.map(n=>n[1]?(n[1].map(k=>ids.indexOf(k)).find(x=>x>=0)??-1):-2);
-  let fc=-1;for(let r=0;r<=hi&&fc<0;r++)fc=rows[r].findIndex(c=>c!=null&&String(c).replace(/\s/g,"").includes("食品番号"));if(fc<0)fc=1;
-  const out=[];
-  for(let r=hi+1;r<rows.length;r++){const row=rows[r],nm=row[nc];if(nm==null||String(nm).trim()=="")continue;
-   const ns=String(row[fc]??"").trim();if(!/^\d{4,5}$/.test(ns))continue;const gp=Math.floor(parseInt(ns,10)/1000);
-   const v=cols.map(c=>c>=0?num(row[c]):null);
-   const c=NU.findIndex(n=>n[0]=="炭水化物"),f=NU.findIndex(n=>n[0]=="糖質"),fb=NU.findIndex(n=>n[0]=="食物繊維（総量）");
-   if(v[c]!=null)v[f]=Math.max(0,v[c]-(v[fb]||0));
-   out.push({n:String(nm).replace(/\s+/g," ").trim(),v,g:(gp>=1&&gp<=18)?gp:null})}
-  if(!out.length)continue;
-  FOODS=out;sv("foods",FOODS);
-  const miss=NU.filter((n,i)=>cols[i]==-1).map(n=>n[0]);
-  return `取り込みました：${out.length}食品（シート：${sn}）`+(miss.length?`\n見つからなかった栄養素：${miss.join("、")}`:"\n39項目すべて対応付けできました。");
- }
- throw new Error("成分表の本表が見つかりませんでした。ファイルを確認してください。");
-}
+ const infos=[];
+ for(const file of files){const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});let sh=null;
+  for(const sn of wb.SheetNames){const t=scan(XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null}));if(t&&t.rec.length>200){sh=t;break}}
+  if(sh)infos.push({f:file.name.replace(/^.*mext-0*\d+_/,""),s:sh})}
+ if(!infos.length)throw new Error("成分表のデータが見つかりませんでした。ファイルを確認してください。");
+ return apply(infos)}
 go();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
