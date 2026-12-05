@@ -87,9 +87,15 @@ function cp(mi){const y=new Date(D+"T00:00");y.setDate(y.getDate()-1);const src=
  if(dayEntries(D,mi).length&&!confirm("すでに記録があります。前日の分を追加しますか？"))return;
  LOG[D]=LOG[D]||{};LOG[D][mi]=(LOG[D][mi]||[]).concat(JSON.parse(JSON.stringify(src)));sv("log",LOG);go()}
 let MD=0;
-const mk=(z)=>{const o=document.createElement("div");o.className="modal";if(z)o.style.zIndex=z;document.body.appendChild(o);history.pushState({d:++MD},"");return o};
-addEventListener("popstate",e=>{const d=(e.state&&e.state.d)||0;MD=d;const ms=[...document.querySelectorAll(".modal")];while(ms.length>d)ms.pop().remove();if(d==0&&!(e.state&&e.state.tab)&&TAB!=0){TAB=0;go();return}if(d==0&&TAB==4)set()});
-const back=()=>history.back(),closeAll=()=>{if(MD>0)history.go(-MD)};
+const LGK=ld("dbg",[]);
+function lg(t){LGK.push(new Date().toTimeString().slice(0,8)+" "+t);if(LGK.length>80)LGK.shift();try{localStorage.setItem("dbg",JSON.stringify(LGK))}catch(e){}}
+addEventListener("error",e=>lg("JSエラー："+e.message+"（行"+(e.lineno||"?")+"）"));
+const mk=(z)=>{const o=document.createElement("div");o.className="modal";if(z)o.style.zIndex=z;document.body.appendChild(o);
+ const sh=document.createElement("div");sh.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;background:transparent;z-index:"+((z||10)+1);document.body.appendChild(sh);setTimeout(()=>sh.remove(),400);
+ history.pushState({d:++MD},"");lg("画面を開く MD="+MD);return o};
+addEventListener("popstate",e=>{const d=(e.state&&e.state.d)||0;const ms=[...document.querySelectorAll(".modal")];lg("popstate d="+d+" 画面数="+ms.length+" TAB="+TAB+(e.state&&e.state.tab?" tab印あり":""));MD=d;while(ms.length>d)ms.pop().remove();if(d==0&&!(e.state&&e.state.tab)&&TAB!=0){TAB=0;go();return}if(d==0&&TAB==4)set()});
+const back=()=>{const ms=[...document.querySelectorAll(".modal")];lg("戻る 画面数="+ms.length);if(!ms.length)return;ms.pop().remove();MD=ms.length;history.back()};
+const closeAll=()=>{const n=MD;lg("すべて閉じる MD="+n);document.querySelectorAll(".modal").forEach(x=>x.remove());MD=0;if(n>0)history.go(-n)};
 const $=(o,s)=>o.querySelector(s);
 const GN=["穀類","いも及びでん粉類","砂糖及び甘味類","豆類","種実類","野菜類","果実類","きのこ類","藻類","魚介類","肉類","卵類","乳類","油脂類","菓子類","し好飲料類","調味料及び香辛料類","調理済み流通食品類","料理（自作）"];
 function flist(box,pick,mg){
@@ -111,8 +117,8 @@ function flist(box,pick,mg){
   let dn=null,ig=0;
   r.addEventListener("pointerdown",e=>{const t=e.target.closest&&e.target.closest(".hit");dn=t?{i:t.dataset.i,x:e.clientX,y:e.clientY}:null});
   r.addEventListener("pointerup",e=>{if(!dn)return;const t=e.target.closest&&e.target.closest(".hit");
-   if(t&&t.dataset.i===dn.i&&Math.abs(e.clientX-dn.x)<10&&Math.abs(e.clientY-dn.y)<10){ig=Date.now();pick(L[+dn.i])}dn=null});
-  r.onclick=ev=>{if(Date.now()-ig<800)return;const t=ev.target.closest&&ev.target.closest(".hit");if(t)pick(L[+t.dataset.i])}}}
+   if(t&&t.dataset.i===dn.i&&Math.abs(e.clientX-dn.x)<10&&Math.abs(e.clientY-dn.y)<10){ig=Date.now();lg("食品を選択(指を離した時)");pick(L[+dn.i])}dn=null});
+  r.onclick=ev=>{if(Date.now()-ig<800)return;const t=ev.target.closest&&ev.target.closest(".hit");if(t){lg("食品を選択(クリック)");pick(L[+t.dataset.i])}}}}
 function manage(){
  const o=mk();
  o.innerHTML=`<div class="acts" style="margin:0 0 8px"><h3 style="margin:0;flex:1">食品の表示管理</h3><button>← 戻る</button></div><p class="mu">チェックを外した食品は、検索や一覧に出なくなります。過去の記録には影響しません。</p><div></div>`;
@@ -162,7 +168,7 @@ function qty(f,mi,ix){
   $(o,".ok").onclick=()=>{const g=gr();if(!(g>0)){alert(st.m==2&&!us[st.u]?"単位を登録してください。":"0より大きい数値を入力してください。");return}
    const q=parseFloat(st.m==1?st.q1:st.q2),ne={n:f.n,v:f.v,g:g,q:q,u:st.m==2?st.u:""};
    LOG[D]=LOG[D]||{};LOG[D][mi]=LOG[D][mi]||[];
-   if(ed)LOG[D][mi][ix]=ne;else LOG[D][mi].push(ne);sv("log",LOG);closeAll();go()}};
+   if(ed)LOG[D][mi][ix]=ne;else LOG[D][mi].push(ne);sv("log",LOG);lg("記録を追加/変更");closeAll();go()}};
  draw()}
 function ureg(name,cb){
  const o=mk(20);
@@ -308,9 +314,12 @@ function set(){
  </section><section class="card"><h3>バックアップ</h3><p class="mu">記録・独自食品・料理・単位・非表示・目標値の設定を1つのファイルに書き出します（成分表のデータは含みません）。最後の書き出し：${lb||"なし"}</p><button class="bo">バックアップを書き出す</button><p class="mu">復元（現在のデータは、ファイルの内容で上書きされます）</p><input type="file" class="fb" accept=".json,application/json">
  </section><section class="card"><h3>成分表の取り込み</h3><p class="mu">次の3つのExcelファイルを、<b>一度にまとめて</b>選んでください（複数選択）。<br>①日本食品標準成分表（八訂）増補2023年 第2章（データ）<br>②脂肪酸成分表編 第2章第1表（データ）<br>③炭水化物成分表編 第2章本表別表1（データ）<br>現在の登録食品数：${FOODS.length}</p><input type="file" class="fx" accept=".xlsx,.xls" multiple><div class="msg" style="display:${MSG?"block":"none"}">${esc(MSG)}</div></section>
  <section class="card"><h3>日本食品成分分析表について</h3><p style="font-size:14px">本アプリで使用している食品成分値は文部科学省科学技術・学術審議会資源調査分科会報告「日本食品標準成分表（八訂）増補2023年」によるものであり、食品成分値を複製又は転載する場合は届け出が必要となる場合があります。</p><p style="font-size:14px;margin-bottom:0">連絡先：文部科学省科学技術・学術政策局政策課資源室<br>E-mail：kagseis@mext.go.jp</p></section>
+ <section class="card"><h3>不具合調査用</h3><p class="mu" style="margin-top:0">不具合が起きた直後に、下のボタンを押して、表示された内容をお知らせください。</p><div class="acts"><button class="lgb">動作ログを表示</button></div></section>
  <section class="card"><h3>本アプリについて</h3><p style="font-size:14px;margin-bottom:0">本アプリは無料でお使いいただけます。予告なく本アプリを改修することがあります。また、掲載内容の正確性には万全を期しておりますが、当方は利用者が本アプリの情報を用いて行う一切の行為について何ら責任を負うものではありません。　開発者 henoheno24</p></section>`;
  const fi=$(m,".fx"),mg=$(m,".msg");
  $(m,".c1").onclick=()=>cfood(null);$(m,".c2").onclick=()=>cdish(null);$(m,".c3").onclick=clist;$(m,".mgb").onclick=manage;$(m,".bo").onclick=bkOut;
+ $(m,".lgb").onclick=()=>{const o=mk();o.innerHTML=hd("動作ログ")+`<p class="mu">端末の情報：${esc(navigator.userAgent)}</p><div class="acts"><button class="lgc">ログを消去</button></div><pre style="white-space:pre-wrap;font-size:12px">${esc(LGK.slice().reverse().join("\n")||"（ログはありません）")}</pre>`;
+  o.querySelectorAll(".no").forEach(b=>b.onclick=back);$(o,".lgc").onclick=()=>{LGK.length=0;try{localStorage.removeItem("dbg")}catch(e){}$(o,"pre").textContent="（ログはありません）"}};
  m.querySelectorAll(".pf").forEach(e=>{e.value=PF[e.dataset.p];e.onchange=()=>{PF[e.dataset.p]=+e.value;sv("pf",PF)}});
  $(m,".ap").onclick=()=>{if(Object.keys(TG).length&&!confirm("現在の目標値を、選んだ年齢・性別の基準値で上書きします。よろしいですか？"))return;TG=defTg(PF);sv("tg",TG);alert("基準値を適用しました。");set()};
  $(m,".te").onclick=tgedit;
