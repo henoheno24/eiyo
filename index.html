@@ -109,13 +109,9 @@ function flist(box,pick,mg,mi){
  box.innerHTML=`<div class="fs"><select class="w"><option value="0">全食品群</option>${GN.map((n,i)=>`<option value="${i+1}">${i+1}　${n}</option>`).join("")}</select><input class="w" placeholder="食品名で絞り込み"></div><p class="tt"></p>${mg?'<div class="acts" style="margin:0 0 8px"><button class="ha">この一覧をすべて非表示</button><button class="sa">この一覧をすべて表示</button></div><p class="mu cn"></p>':""}<div class="rs"></div>`;
  const s=$(box,"select"),q=$(box,"input"),r=$(box,".rs");let H=[],L=[];
  const put=h=>{if(r._h!==h){r._h=h;r.innerHTML=h}};
- const recents=()=>{if(mi==null)return[];const cu=new Date();cu.setDate(cu.getDate()-90);const c0=iso(cu),cnt={},ix={};
-  for(const d in LOG){if(d<c0)continue;(LOG[d][mi]||[]).forEach(e=>{cnt[e.n]=(cnt[e.n]||0)+1})}
-  L.forEach((f,i)=>{ix[f.n]=i});
-  return Object.keys(cnt).filter(n=>ix[n]!=null&&!HID[n]).sort((a,b)=>cnt[b]-cnt[a]).slice(0,12).map(n=>ix[n])};
  const cn=()=>{const c=$(box,".cn");if(c)c.textContent="非表示："+Object.keys(HID).length+"件（全"+(FOODS.length+CF.length)+"件中）"};
  const draw=()=>{H=[];L=FOODS.concat(CF);cn();const k=q.value.trim(),gp=+s.value;
-  if(!k&&!gp){const rc=mg?[]:recents();put(rc.length?`<p class="mu">${ME[mi]}でよく使う食品（タップで選択）</p>`+rc.map(i=>`<div class="hit" data-i="${i}">${L[i].c?"★ ":""}${esc(L[i].n)}</div>`).join("")+'<p class="mu">ほかの食品は、食品群を選ぶか、食品名を入力してください。</p>':'<p class="mu">食品群を選ぶか、食品名を入力してください。</p>');return}
+  if(!k&&!gp){put('<p class="mu">食品群を選ぶか、食品名を入力してください。</p>');return}
   if(gp&&FOODS.length&&FOODS[0].g==null){put('<p class="mu">食品群の情報がありません。「設定」から成分表をもう一度取り込んでください。</p>');return}
   for(let i=0;i<L.length;i++)if((!gp||L[i].g==gp)&&(!k||L[i].n.includes(k))&&(mg||!HID[L[i].n]))H.push(i);
   put(H.length?`<p class="mu">${H.length}件</p>`+H.map(i=>mg?`<label class="hit" style="display:block"><input type="checkbox" data-i="${i}"${HID[L[i].n]?"":" checked"}> ${L[i].c?"★ ":""}${esc(L[i].n)}</label>`:`<div class="hit" data-i="${i}">${L[i].c?"★ ":""}${esc(L[i].n)}</div>`).join(""):'<p class="mu">見つかりません。</p>')};
@@ -129,6 +125,7 @@ function flist(box,pick,mg,mi){
   r.addEventListener("pointerdown",e=>{const t=e.target.closest&&e.target.closest(".hit");dn=t?{i:t.dataset.i,x:e.clientX,y:e.clientY}:null});
   r.addEventListener("pointerup",e=>{if(!dn)return;const t=e.target.closest&&e.target.closest(".hit");
    if(t&&t.dataset.i===dn.i&&Math.abs(e.clientX-dn.x)<10&&Math.abs(e.clientY-dn.y)<10){ig=Date.now();lg("食品を選択(指を離した時)");pick(L[+dn.i])}dn=null});
+  r.addEventListener("touchend",e=>{if(Date.now()-ig<700&&e.cancelable)e.preventDefault()},{passive:false});
   r.onclick=ev=>{if(Date.now()-ig<800)return;const t=ev.target.closest&&ev.target.closest(".hit");if(t){lg("食品を選択(クリック)");pick(L[+t.dataset.i])}}}
  return{note:t=>{$(box,".tt").textContent=t},reset:()=>{q.value="";s.value="0";draw();q.focus()}}}
 function manage(){
@@ -172,7 +169,8 @@ function qty(f,mi,ix,cb){
   rs.forEach(r=>r.onchange=()=>{pv();(rs[1].checked?q2:q1).focus()});
   q1.onfocus=()=>{rs[0].checked=true;pv()};q2.onfocus=se.onfocus=()=>{rs[1].checked=true;pv()};
   q1.oninput=q2.oninput=se.onchange=pv;
-  (st.m==1?q1:q2).focus();
+  const fq=(st.m==1?q1:q2);fq.focus();
+  [60,200,450].forEach(t=>setTimeout(()=>{const ae=document.activeElement;if(document.body.contains(fq)&&(!ae||ae===document.body))fq.focus()},t));
   $(o,".ur").onclick=()=>{sync();ureg(f.n,k=>{if(k){st.u=k;st.m=2;us[k]=(UN[f.n]||{})[k]}else{Object.keys(us).forEach(x=>{if(!(UN[f.n]||{})[x])delete us[x]})}ks.length=0;ks.push(...Object.keys(us));if(!us[st.u])st.u=ks[0]||"";draw()})};
   const ua=$(o,".ua");if(ua)ua.onclick=()=>{sync();st.q1=String(av.a);st.m=1;draw()};
   $(o,".no").onclick=back;
